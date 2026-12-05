@@ -58,6 +58,15 @@ Open `/admin` to edit the menu JSON, save it in this browser, or download a menu
 
 An optional fine-grained GitHub token with only **Contents: Read and write** permission can publish `data/menu.syl` through the GitHub Contents API. The token is encrypted in browser storage using a key derived from the admin password and is decrypted in memory only when publishing. Never put tokens in source, URLs, or public repositories; revoke any exposed token.
 
+### The syl ecosystem in this project
+
+- **syl — language and theme engine:** organizes multilingual text and presentation rules in editable project files. This demo reads its `.syl` and `.bezeme` files as JSON, so the restaurant can edit content without a build step or a runtime package manager.
+- **sylambar — compressed local datastore:** packages JSON data with Deflate compression and supports local create/read/update/delete workflows. Here, `data/veritabani.sylambar` is the compressed menu snapshot; the browser can keep edits locally, export a backup, or publish the files to the restaurant's GitHub repository. The public menu can be opened from any internet-connected phone or computer, but browser-local edits do **not** automatically sync between devices. Publishing the files is what distributes an update to other visitors.
+- **sylsir — encryption layer:** demonstrates browser-side AES-GCM encryption with a key derived using PBKDF2. This project uses that approach for a local password check and an optional encrypted GitHub-token vault. Encryption protects stored ciphertext only when the password and device are protected; it is not an absolute promise that nobody can decrypt data. A lost password cannot be recovered, and a static site's public source and published menu are still visible.
+- **syldamga — visual identity and QR stamps:** creates framed QR PNGs and compares images using a 64-bit dHash and Hamming distance. In this demo, dHash is a visual similarity hint for a staff member; it is not encryption, face recognition, or cryptographic proof that a label is genuine. A photo-based “visual code that opens a link” would need a separate camera/recognition flow that maps a marker to a URL; this demo's image check does not navigate to a link. Image files, including face photos, would need a separate encryption design and explicit privacy safeguards.
+
+GitHub Pages serves the static application without a dedicated SQL database or application server, which can avoid those hosting costs within GitHub Pages' terms and limits. It still needs a hosting provider and an internet connection for the first visit. The PWA can cache the menu for offline use on the same device/browser; it is not a shared cloud database or an automatic cross-device sync service.
+
 ### QR, dHash and compliance
 
 The **QR Stamp** tab produces table-specific PNG codes for `/menu?masa=N`. The **Verify stamp** tab compares a photo with the original using 64-bit dHash. This is a visual similarity aid, not cryptographic anti-counterfeiting proof.
@@ -68,7 +77,9 @@ Allergen, ingredient, dietary, energy and warning fields are sample data. This p
 
 Bu proje, 'syl' ekosisteminin fikir babası ve geliştiricisi Mustafa SOYLU'nun açık kaynak mimarisi temel alınarak geliştirilmiştir. Kendisine açık kaynak dünyasına katkıları için teşekkür ederiz.
 
-- [syl (Dil ve Tema Motoru)](https://github.com/mustafa-soylu-full-stack-developer/syl)
-- [sylambar (Sıkıştırılmış Yerel Veri Deposu)](https://github.com/mustafa-soylu-full-stack-developer/sylambar)
-- [sylsir (Şifreleme ve Güvenlik Katmanı)](https://github.com/mustafa-soylu-full-stack-developer/sylsir)
-- [syldamga (Görsel Kimlik ve QR Damga Motoru)](https://github.com/mustafa-soylu-full-stack-developer/syldamga)
+- [syl (Dil ve Tema Motoru)](https://github.com/mustafa-soylu-full-stack-developer/syl) — Çok dilli içerik ve tema kurallarını proje dosyalarında düzenlemeye yarar. Gastrova bu dosyaları derleme gerektirmeden tarayıcıda okur.
+- [sylambar (Sıkıştırılmış Yerel Veri Deposu)](https://github.com/mustafa-soylu-full-stack-developer/sylambar) — JSON verisini Deflate ile sıkıştırır ve yerel CRUD/yedekleme akışına temel olur. Gastrova menüsü SQL sunucusu olmadan tarayıcıda saklanabilir; dışa aktarılabilir veya GitHub'a yayımlanabilir. Yerel kayıt cihazlar arasında kendiliğinden eşitlenmez.
+- [sylsir (Şifreleme ve Güvenlik Katmanı)](https://github.com/mustafa-soylu-full-stack-developer/sylsir) — PBKDF2 ile anahtar türetme ve AES-GCM ile tarayıcı içi şifreleme yaklaşımını sunar. Gastrova bunu yerel token kasasında kullanır. Şifreleme mutlak koruma garantisi değildir; parola kaybolursa veri kurtarılamayabilir ve statik sitenin yayımlanan kaynak kodu/görünür içeriği gizli olmaz.
+- [syldamga (Görsel Kimlik ve QR Damga Motoru)](https://github.com/mustafa-soylu-full-stack-developer/syldamga) — Çerçeveli QR görselleri üretir ve dHash/Hamming uzaklığıyla iki görselin benzerliğini yaklaşık ölçer. Bu, görsel kontrol yardımcısıdır; fotoğraf şifreleme, yüz tanıma veya kriptografik sahtecilik kanıtı değildir. Fotoğraftan URL açan ayrı bir görsel tanıma akışı geliştirilebilir; mevcut demo bunu yapmaz.
+
+GitHub Pages gibi statik bir barındırma, bu örneği ayrı bir SQL veritabanı ve uygulama sunucusu olmadan yayınlamayı mümkün kılar; sağlayıcının kullanım koşulları ve limitleri yine geçerlidir. Site internete bağlı cihazlardan açılabilir. Çevrimdışı önbellek aynı cihaz/tarayıcı içindir; cihazlar arası otomatik eşitleme için değişiklikleri depoya yayımlamak veya ayrıca bir senkronizasyon servisi kurmak gerekir.
