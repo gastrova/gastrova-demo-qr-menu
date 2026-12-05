@@ -15,6 +15,19 @@ Gastrova; GitHub Pages üzerinde statik olarak çalışan, çevrimdışı menü 
 - Canvas QR damga üretimi ve fotoğraflar için dHash benzerlik kontrolü
 - JSON verisi düzenleme, yerel kaydetme ve dosya olarak dışa aktarma
 
+## Teknik mimari ve kullanılan teknolojiler
+
+- **HTML5:** Tek sayfalı uygulama kabuğu, erişilebilir formlar ve semantik içerik.
+- **CSS3:** Mobil öncelikli düzen, açık/koyu tema ve uygulama bileşenleri.
+- **Vanilla JavaScript (ES6+):** Yönlendirme, dil seçimi, menü/alerjen filtreleri, yönetim paneli, QR üretimi ve çevrimdışı akış. React/Vue gibi framework veya çalışma zamanı paketi gerekmez.
+- **JSON tabanlı proje verisi:** `data/menu.syl`, `data/site.syl` ve `data/tema.bezeme`; bu uygulama bu dosyaları tarayıcıda `JSON.parse` ile okur. `.syl` uzantısı tek başına başka bir dilin özel gramerini çalıştırdığı anlamına gelmez.
+- **Deflate + Base64 kapsayıcı:** `data/veritabani.sylambar`, sıkıştırılmış JSON menü yedeğidir. Tarayıcı `CompressionStream`/`DecompressionStream` destekliyorsa yerel sıkıştırılmış kayıt üretip açar.
+- **Web Crypto API:** PBKDF2-HMAC-SHA-256 ile anahtar türetme ve AES-256-GCM ile tarayıcıdaki kasa verilerini şifreleme.
+- **Service Worker, Web App Manifest ve Canvas:** PWA kurulumu/önbelleği, masa numaralı QR PNG üretimi ve dHash görsel benzerlik kontrolü.
+- **GitHub REST API:** İşletme sahibi kendi sınırlı izinli token'ını sağlarsa menü dosyalarını kendi deposuna yayımlama seçeneği.
+
+Ön yüz statik dosyalardan oluştuğu için ayrı bir SQL veritabanı, Node.js/Python uygulama sunucusu veya derleme adımı istemez. GitHub Pages'in ücretsiz planı bu tür kişisel/küçük statik projeleri barındırabilir; kullanım koşulları, trafik limitleri ve GitHub'ın servis durumu geçerlidir. Site internete bağlı farklı telefon ve bilgisayarlardan açılabilir; çevrimdışı önbellek ve yerel düzenlemeler ise cihaz/tarayıcıya özeldir. Bir cihazdaki değişikliği başkalarına dağıtmak için depo dosyalarına yayımlayın.
+
 ## Kurulum ve GitHub Pages'te yayınlama
 
 1. Depoyu kendi GitHub hesabınıza fork edin veya klonlayın.
@@ -26,7 +39,7 @@ Tüm rotalar tek `index.html` uygulamasına gider. `404.html`, GitHub Pages'in S
 
 ## `/admin` kullanımı
 
-`/admin` paneli başlangıçta demo oturum bilgileri gösterir. Demo verisi yalnızca tarayıcıda saklanır ve kullanıcı oturumu sunucu tarafında doğrulanmaz. Gerçek işletme kullanımında ilk açılışta kendi ana parolanızı oluşturun; menü JSON'unu panelden düzenleyip **Yerel kaydet** ile tarayıcıya kaydedin. **Dosyaları indir** seçeneği güncel menü verisini ve sıkıştırılmış yedeği dışa aktarır.
+Demo sitesinde kullanıcı adı ve parola `admin` / `admin` olarak önceden doldurulur. Bu herkese açık demo girişidir; gerçek kimlik doğrulama değildir ve gizli veri korumaz. Demo verisi yalnızca ziyaretçinin tarayıcısında saklanır. Gerçek işletme kullanımında kendi ana parolanızı oluşturun; menü JSON'unu panelden düzenleyip **Yerel kaydet** ile tarayıcıya kaydedin. **Dosyaları indir** seçeneği güncel menü verisini ve sıkıştırılmış yedeği dışa aktarır.
 
 GitHub Pages statik bir barındırma ortamıdır: istemci tarafındaki parola uygulama kodunu veya yayımlanmış içeriği gizlemez, gerçek erişim kontrolü oluşturmaz. Gizli yönetim verisi için özel depo/harici kimlik doğrulamalı servis kullanın. Web Crypto ile şifreleme, yalnızca desteklenen tarayıcılarda ve yerel kasada bekleyen veriler için koruma sağlar.
 
@@ -54,7 +67,7 @@ Fork or clone the repository. In **Settings → Pages**, choose **Deploy from a 
 
 ### Admin and local data
 
-Open `/admin` to edit the menu JSON, save it in this browser, or download a menu and compressed backup. The demo credentials shown by the page are for demonstration only. Static client-side password checks cannot protect source code or provide server-side authorization. Use a private repository or an authenticated backend for confidential administration.
+Open `/admin` to edit the menu JSON, save it in this browser, or download a menu and compressed backup. The public demo pre-fills `admin` / `admin`; this is intentionally a demo-only login, not real authentication. Static client-side password checks cannot protect source code or provide server-side authorization. Use a private repository or an authenticated backend for confidential administration.
 
 An optional fine-grained GitHub token with only **Contents: Read and write** permission can publish `data/menu.syl` through the GitHub Contents API. The token is encrypted in browser storage using a key derived from the admin password and is decrypted in memory only when publishing. Never put tokens in source, URLs, or public repositories; revoke any exposed token.
 
@@ -66,6 +79,20 @@ An optional fine-grained GitHub token with only **Contents: Read and write** per
 - **syldamga — visual identity and QR stamps:** creates framed QR PNGs and compares images using a 64-bit dHash and Hamming distance. In this demo, dHash is a visual similarity hint for a staff member; it is not encryption, face recognition, or cryptographic proof that a label is genuine. A photo-based “visual code that opens a link” would need a separate camera/recognition flow that maps a marker to a URL; this demo's image check does not navigate to a link. Image files, including face photos, would need a separate encryption design and explicit privacy safeguards.
 
 GitHub Pages serves the static application without a dedicated SQL database or application server, which can avoid those hosting costs within GitHub Pages' terms and limits. It still needs a hosting provider and an internet connection for the first visit. The PWA can cache the menu for offline use on the same device/browser; it is not a shared cloud database or an automatic cross-device sync service.
+
+### GitHub discovery metadata (copy-ready)
+
+Suggested repository description: **Offline-first multilingual QR menu and restaurant CMS PWA for GitHub Pages — no SQL server; includes allergen filters, local encrypted token vault and table QR stamps.**
+
+Suggested repository topics: `qr-menu`, `restaurant-menu`, `restaurant-cms`, `pwa`, `syl`, `sylambar`, `sylsir`, `syldamga`, `offline-first`, `turkey-food-regulation`, `allergen-filter`, `github-pages`, `static-site`, `multilingual`, `web-crypto`, `qr-code`, `menu-management`, `turkish-cuisine`.
+
+Topics and a clear description can improve GitHub discovery, but cannot guarantee placement in every search result. The repository owner must set these in **Settings → General → About**.
+
+Suggested profile Project:
+
+- **Title:** Gastrova | Modern QR Menu & Restaurant CMS
+- **Description:** Offline-first multilingual restaurant menu and browser CMS. Built with HTML, CSS and vanilla JavaScript; runs on static hosting without a SQL server and includes allergen filters, local encrypted token storage, PWA caching and table QR stamps.
+- **Project README:** This repository contains the Gastrova restaurant menu demo. Browse the menu on mobile or desktop, try the public demo admin (`admin` / `admin`), edit multilingual product data, and generate table-specific QR codes. The demo stores edits in the current browser; it does not provide private authentication or automatic synchronization between devices. See the repository README for setup, GitHub Pages publishing, data formats, encryption limits and QR verification details.
 
 ### QR, dHash and compliance
 

@@ -143,7 +143,7 @@
       <a class="brand" href="${href("/")}" data-route="/">gastro<span>va</span></a>
       <nav class="nav-links" aria-label="Main navigation">
         ${navLink("/", "home")}${navLink("/menu", "menu")}${navLink("/hakkimizda", "about")}${navLink("/iletisim", "contact")}
-        ${isDemo() ? "" : navLink("/admin", "admin")}
+        ${navLink("/admin", "admin")}
       </nav>
       <div class="nav-tools"><select class="lang-select" id="language-select" aria-label="Language">
         ${LANGS.map((lang) => `<option value="${lang}" ${lang === language ? "selected" : ""}>${lang.toUpperCase()}</option>`).join("")}
@@ -382,7 +382,7 @@
     const message = demo ? `<div class="notice">${escapeHtml(t("demo"))}</div>` : "";
     return `<main class="shell admin-page"><div class="eyebrow">GASTROVA CMS</div><h1>${escapeHtml(t("adminTitle"))}</h1><section class="admin-login">${message}
       <form class="login-form" id="login-form">${demo ? `<div class="field"><label for="username">${escapeHtml(t("username"))}</label><input id="username" autocomplete="username" value="admin" required></div>` : ""}
-      <div class="field"><label for="admin-password">${escapeHtml(t("password"))}</label><input id="admin-password" type="password" autocomplete="current-password" required minlength="8" value="${demo ? "gastrova2026" : ""}"></div>
+      <div class="field"><label for="admin-password">${escapeHtml(t("password"))}</label><input id="admin-password" type="password" autocomplete="current-password" required minlength="${demo ? "1" : "8"}" value="${demo ? "admin" : ""}"></div>
       <button class="button" type="submit">${escapeHtml(demo || existing ? t("login") : t("create"))}</button>
       <p class="admin-hint">Statik bir sitede parola istemcide doğrulanır; bu özellik gerçek sunucu erişim kontrolü değildir. Parola unutulursa bu tarayıcıdaki kasa silinip yeniden kurulabilir.</p><p class="status-message" id="login-status" role="status"></p></form></section></main>`;
   }
@@ -428,7 +428,7 @@
     try {
       if (isDemo()) {
         const username = document.getElementById("username")?.value;
-        if (username !== "admin" || password !== "gastrova2026") throw new Error(t("locked"));
+        if (username !== "admin" || password !== "admin") throw new Error(t("locked"));
       } else {
         const stored = localStorage.getItem(VAULT_KEY);
         if (!stored) {
