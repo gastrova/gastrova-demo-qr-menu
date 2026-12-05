@@ -1,0 +1,15 @@
+{
+  "colors": {
+    "ink": "#14231f",
+    "paper": "#f5f2eb",
+    "accent": "#c8784f",
+    "muted": "#82877e",
+    "surface": "#fffdf8",
+    "line": "#e6e1d7"
+  },
+  "type": {
+    "display": "Georgia, 'Times New Roman', serif",
+    "body": "Inter, ui-sans-serif, system-ui, sans-serif"
+  },
+  "radius": { "card": "18px", "pill": "999px" }
+}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Gastrova — yönlendiriliyor</title>
+<script>
+  (function () {
+    var path = location.pathname;
+    var lowerPath = path.toLowerCase();
+    var currentBase = '/Gastrova-Modern-Yeni-Nesil-QR-Restaurant-Menu';
+    var demoBase = '/gastrova-demo-qr-menu';
+    var base = lowerPath.indexOf(currentBase.toLowerCase()) === 0
+      ? path.slice(0, currentBase.length)
+      : lowerPath.indexOf(demoBase) === 0 ? path.slice(0, demoBase.length) : '';
+    var route = path.slice(base.length) || '/';
+    sessionStorage.setItem('gastrova-route', route + location.search + location.hash);
+    location.replace(base + '/');
+  }());
+</script>
+<p>Gastrova'ya yönlendiriliyorsunuz…</p>
+</html>

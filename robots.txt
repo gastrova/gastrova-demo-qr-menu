@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://gastrova.github.io/Gastrova-Modern-Yeni-Nesil-QR-Restaurant-Menu/sitemap.xml
