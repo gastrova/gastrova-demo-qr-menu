@@ -1,40 +1,435 @@
-{
-  "currency": "TRY",
-  "categories": [
-    { "id": "baslangic", "name": { "tr": "Başlangıçlar", "en": "To Start", "ar": "المقبلات", "de": "Vorspeisen", "ru": "Закуски" } },
-    { "id": "ana-yemek", "name": { "tr": "Ana Yemekler", "en": "Mains", "ar": "الأطباق الرئيسية", "de": "Hauptgerichte", "ru": "Основные блюда" } },
-    { "id": "izgara", "name": { "tr": "Izgaralar", "en": "From the Grill", "ar": "مشويات", "de": "Vom Grill", "ru": "На гриле" } },
-    { "id": "tatli", "name": { "tr": "Tatlılar", "en": "Desserts", "ar": "الحلويات", "de": "Desserts", "ru": "Десерты" } },
-    { "id": "icecek", "name": { "tr": "İçecekler", "en": "Drinks", "ar": "المشروبات", "de": "Getränke", "ru": "Напитки" } }
-  ],
-  "allergens": [
-    { "id": "gluten", "label": { "tr": "Gluten", "en": "Gluten", "ar": "الغلوتين", "de": "Gluten", "ru": "Глютен" }, "icon": "🌾" },
-    { "id": "sut", "label": { "tr": "Süt/Laktoz", "en": "Milk/Lactose", "ar": "الحليب", "de": "Milch/Laktose", "ru": "Молоко/лактоза" }, "icon": "🥛" },
-    { "id": "yumurta", "label": { "tr": "Yumurta", "en": "Egg", "ar": "البيض", "de": "Ei", "ru": "Яйцо" }, "icon": "🥚" },
-    { "id": "yer-fistigi", "label": { "tr": "Yer fıstığı", "en": "Peanuts", "ar": "الفول السوداني", "de": "Erdnüsse", "ru": "Арахис" }, "icon": "🥜" },
-    { "id": "sert-kabuklu", "label": { "tr": "Sert kabuklu meyveler", "en": "Tree nuts", "ar": "المكسرات", "de": "Schalenfrüchte", "ru": "Орехи" }, "icon": "🌰" },
-    { "id": "balik", "label": { "tr": "Balık", "en": "Fish", "ar": "السمك", "de": "Fisch", "ru": "Рыба" }, "icon": "🐟" },
-    { "id": "kabuklu", "label": { "tr": "Kabuklular", "en": "Crustaceans", "ar": "القشريات", "de": "Krebstiere", "ru": "Ракообразные" }, "icon": "🦐" },
-    { "id": "yumuskak", "label": { "tr": "Yumuşakçalar", "en": "Molluscs", "ar": "الرخويات", "de": "Weichtiere", "ru": "Моллюски" }, "icon": "🐚" },
-    { "id": "soya", "label": { "tr": "Soya", "en": "Soy", "ar": "الصويا", "de": "Soja", "ru": "Соя" }, "icon": "🫘" },
-    { "id": "kereviz", "label": { "tr": "Kereviz", "en": "Celery", "ar": "الكرفس", "de": "Sellerie", "ru": "Сельдерей" }, "icon": "🥬" },
-    { "id": "hardal", "label": { "tr": "Hardal", "en": "Mustard", "ar": "الخردل", "de": "Senf", "ru": "Горчица" }, "icon": "🌱" },
-    { "id": "susam", "label": { "tr": "Susam", "en": "Sesame", "ar": "السمسم", "de": "Sesam", "ru": "Кунжут" }, "icon": "⚪" },
-    { "id": "sulfit", "label": { "tr": "Sülfitler", "en": "Sulphites", "ar": "الكبريتيت", "de": "Sulfite", "ru": "Сульфиты" }, "icon": "◉" },
-    { "id": "aci-lupin", "label": { "tr": "Acı bakla", "en": "Lupin", "ar": "الترمس", "de": "Lupinen", "ru": "Люпин" }, "icon": "🌼" }
-  ],
-  "products": [
-    { "id":"meze","category":"baslangic","name":{"tr":"Mevsim mezeleri","en":"Seasonal mezze","ar":"مقبلات موسمية","de":"Saisonales Mezze","ru":"Сезонное мезе"},"description":{"tr":"Fırınlanmış sebzeler, otlu yoğurt ve çıtır ekşi maya.","en":"Roasted vegetables, herbed yoghurt and crisp sourdough.","ar":"خضروات مشوية ولبن بالأعشاب وخبز مقرمش.","de":"Ofengemüse, Kräuterjoghurt und knuspriges Sauerteigbrot.","ru":"Запечённые овощи, йогурт с травами и хрустящий хлеб."},"ingredients":"Mevsim sebzeleri, yoğurt, zeytinyağı, ekşi maya ekmeği","allergens":["sut","gluten"],"diet":["vegetarian"],"meat":"none","alcohol":false,"pork":false,"image":"assets/images/meze.jpg","variants":[{"name":"Paylaşmalık","weight":"260 g","kcal":310,"price":285}] },
-    { "id":"humus","category":"baslangic","name":{"tr":"Köz patlıcan & humus","en":"Smoky aubergine & hummus","ar":"باذنجان مشوي وحمص","de":"Aubergine & Hummus","ru":"Баклажан и хумус"},"description":{"tr":"Nohut, tahin, limon ve köz patlıcan.","en":"Chickpeas, tahini, lemon and smoky aubergine.","ar":"حمص وطحينة وليمون وباذنجان مشوي.","de":"Kichererbsen, Tahin, Zitrone und Aubergine.","ru":"Нут, тахини, лимон и баклажан."},"ingredients":"Nohut, tahin (susam), patlıcan, limon, sarımsak","allergens":["susam"],"diet":["vegan","gluten-free","dairy-free","peanut-free"],"meat":"none","alcohol":false,"pork":false,"image":"assets/images/humus.jpg","variants":[{"name":"Paylaşmalık","weight":"220 g","kcal":280,"price":245}] },
-    { "id":"kalamar","category":"baslangic","name":{"tr":"Çıtır kalamar","en":"Crisp calamari","ar":"كاليماري مقرمش","de":"Knuspriger Calamari","ru":"Хрустящий кальмар"},"description":{"tr":"Limonlu ev yapımı tarator ile.","en":"With house tarator and fresh lemon.","ar":"مع صلصة الطرطور والليمون.","de":"Mit hausgemachtem Tarator und Zitrone.","ru":"С домашним соусом и лимоном."},"ingredients":"Kalamar, buğday unu, yumurta, yoğurt, limon","allergens":["yumuskak","gluten","yumurta","sut"],"diet":[],"meat":"seafood","alcohol":false,"pork":false,"image":"assets/images/kalamar.jpg","variants":[{"name":"1 porsiyon","weight":"180 g","kcal":420,"price":390}] },
-    { "id":"risotto","category":"ana-yemek","name":{"tr":"Orman mantarlı arpa şehriye","en":"Wild mushroom orzo","ar":"أورزو بالفطر البري","de":"Orzo mit Waldpilzen","ru":"Орзо с лесными грибами"},"description":{"tr":"Olgunlaştırılmış eski kaşar ve taze kekik.","en":"Aged kashar cheese and fresh thyme.","ar":"جبنة معتقة وزعتر طازج.","de":"Gereifter Kashar und frischer Thymian.","ru":"Выдержанный сыр и свежий тимьян."},"ingredients":"Arpa şehriye (gluten), mantar, sebze suyu, eski kaşar, tereyağı","allergens":["gluten","sut"],"diet":["vegetarian"],"meat":"none","alcohol":false,"pork":false,"image":"assets/images/mantar.jpg","variants":[{"name":"1 porsiyon","weight":"280 g","kcal":560,"price":420},{"name":"1.5 porsiyon","weight":"420 g","kcal":840,"price":590}] },
-    { "id":"somon","category":"ana-yemek","name":{"tr":"Izgara somon","en":"Grilled salmon","ar":"سلمون مشوي","de":"Gegrillter Lachs","ru":"Лосось на гриле"},"description":{"tr":"Rezene salatası, kapari ve limon sosu.","en":"Fennel salad, capers and lemon dressing.","ar":"سلطة الشمر والكبر وصلصة الليمون.","de":"Fenchelsalat, Kapern und Zitronendressing.","ru":"Салат с фенхелем, каперсы и лимонная заправка."},"ingredients":"Somon, rezene, kapari, limon, zeytinyağı","allergens":["balik","sulfit"],"diet":["gluten-free","dairy-free"],"meat":"seafood","alcohol":false,"pork":false,"image":"assets/images/somon.jpg","variants":[{"name":"1 porsiyon","weight":"220 g","kcal":510,"price":640}] },
-    { "id":"sebze","category":"ana-yemek","name":{"tr":"Fırın kök sebzeler","en":"Roasted root vegetables","ar":"خضروات جذرية مشوية","de":"Geröstetes Wurzelgemüse","ru":"Запечённые корнеплоды"},"description":{"tr":"Badem kreması, nar ekşisi ve çıtır tohumlar.","en":"Almond cream, pomegranate molasses and crisp seeds.","ar":"كريمة اللوز ودبس الرمان والبذور.","de":"Mandelcreme, Granatapfelmelasse und Kerne.","ru":"Миндальный крем, гранатовый соус и семена."},"ingredients":"Havuç, pancar, badem, susam, nar ekşisi","allergens":["sert-kabuklu","susam","sulfit"],"diet":["vegan","gluten-free","dairy-free","peanut-free"],"meat":"none","alcohol":false,"pork":false,"image":"assets/images/sebze.jpg","variants":[{"name":"1 porsiyon","weight":"300 g","kcal":390,"price":360}] },
-    { "id":"kofte","category":"izgara","name":{"tr":"Dana köfte","en":"Beef köfte","ar":"كفتة لحم بقري","de":"Rinder-Köfte","ru":"Кёфте из говядины"},"description":{"tr":"Kömür ateşinde, köz biber ve sumaklı soğanla.","en":"Charcoal-grilled with peppers and sumac onions.","ar":"مشوية على الفحم مع الفلفل والبصل بالسماق.","de":"Vom Holzkohlegrill mit Paprika und Sumakzwiebeln.","ru":"На углях с перцем и луком с сумахом."},"ingredients":"Dana eti, soğan, kimyon, ekmek kırıntısı","allergens":["gluten"],"diet":[],"meat":"beef","alcohol":false,"pork":false,"image":"assets/images/kofte.jpg","variants":[{"name":"1 porsiyon","weight":"200 g","kcal":590,"price":520},{"name":"1.5 porsiyon","weight":"300 g","kcal":885,"price":720}] },
-    { "id":"tavuk","category":"izgara","name":{"tr":"Kekikli tavuk şiş","en":"Thyme chicken skewers","ar":"أسياخ دجاج بالزعتر","de":"Hähnchenspieße mit Thymian","ru":"Куриный шашлык с тимьяном"},"description":{"tr":"Yoğurt marinasyonu, bulgur ve köz domates.","en":"Yoghurt marinade, bulgur and charred tomato.","ar":"تتبيلة اللبن والبرغل والطماطم المشوية.","de":"Joghurtmarinade, Bulgur und Tomate.","ru":"Маринад из йогурта, булгур и томаты."},"ingredients":"Tavuk, yoğurt, bulgur (gluten), kekik","allergens":["sut","gluten"],"diet":[],"meat":"chicken","alcohol":false,"pork":false,"image":"assets/images/tavuk.jpg","variants":[{"name":"1 porsiyon","weight":"220 g","kcal":540,"price":465}] },
-    { "id":"levrek","category":"izgara","name":{"tr":"Günün balığı","en":"Catch of the day","ar":"سمك اليوم","de":"Fang des Tages","ru":"Рыба дня"},"description":{"tr":"Mevsim otları, limon ve zeytinyağıyla ızgara.","en":"Grilled with seasonal herbs, lemon and olive oil.","ar":"مشوي بالأعشاب الموسمية والليمون وزيت الزيتون.","de":"Mit Saisonkräutern, Zitrone und Olivenöl gegrillt.","ru":"На гриле с сезонными травами, лимоном и оливковым маслом."},"ingredients":"Mevsim balığı, zeytinyağı, limon, otlar","allergens":["balik"],"diet":["gluten-free","dairy-free"],"meat":"seafood","alcohol":false,"pork":false,"image":"assets/images/balik.jpg","variants":[{"name":"1 porsiyon","weight":"250 g","kcal":460,"price":680}] },
-    { "id":"sutlac","category":"tatli","name":{"tr":"Fırın sütlaç","en":"Baked rice pudding","ar":"أرز بالحليب مخبوز","de":"Ofen-Milchreis","ru":"Запечённый рисовый пудинг"},"description":{"tr":"Tarçın ve fındık kırığı ile.","en":"Finished with cinnamon and hazelnut.","ar":"مع القرفة والبندق.","de":"Mit Zimt und Haselnuss.","ru":"С корицей и фундуком."},"ingredients":"Süt, pirinç, şeker, yumurta, fındık","allergens":["sut","yumurta","sert-kabuklu"],"diet":["vegetarian","gluten-free"],"meat":"none","alcohol":false,"pork":false,"image":"assets/images/sutlac.jpg","variants":[{"name":"1 kase","weight":"180 g","kcal":340,"price":220}] },
-    { "id":"baklava","category":"tatli","name":{"tr":"Fıstıklı baklava","en":"Pistachio baklava","ar":"بقلاوة بالفستق","de":"Baklava mit Pistazien","ru":"Пахлава с фисташками"},"description":{"tr":"İnce yufka, Antep fıstığı ve hafif şerbet.","en":"Delicate pastry, pistachio and light syrup.","ar":"عجينة رقيقة وفستق وقطر خفيف.","de":"Dünner Teig, Pistazien und leichter Sirup.","ru":"Тонкое тесто, фисташки и лёгкий сироп."},"ingredients":"Buğday unu, tereyağı, Antep fıstığı, şeker","allergens":["gluten","sut","sert-kabuklu"],"diet":["vegetarian"],"meat":"none","alcohol":false,"pork":false,"image":"assets/images/baklava.jpg","variants":[{"name":"2 dilim","weight":"120 g","kcal":490,"price":260}] },
-    { "id":"limonata","category":"icecek","name":{"tr":"Ev yapımı limonata","en":"House lemonade","ar":"ليموناضة منزلية","de":"Hausgemachte Limonade","ru":"Домашний лимонад"},"description":{"tr":"Taze limon, nane ve az şeker.","en":"Fresh lemon, mint and a little sugar.","ar":"ليمون طازج ونعناع وقليل من السكر.","de":"Frische Zitrone, Minze und wenig Zucker.","ru":"Свежий лимон, мята и немного сахара."},"ingredients":"Limon, nane, şeker, su","allergens":[],"diet":["vegan","gluten-free","dairy-free","peanut-free"],"meat":"none","alcohol":false,"pork":false,"image":"assets/images/limonata.jpg","variants":[{"name":"250 ml","weight":"250 ml","kcal":75,"price":110},{"name":"500 ml","weight":"500 ml","kcal":150,"price":185},{"name":"1 L","weight":"1 L","kcal":300,"price":320}] }
-  ]
-}
+@lang primary=tr secondary=en
+@version 1.0
+
+[menu]
+currency: TRY
+
+[category:baslangic]
+id: baslangic
+name.tr: Başlangıçlar
+name.en: To Start
+name.ar: المقبلات
+name.de: Vorspeisen
+name.ru: Закуски
+
+[category:ana-yemek]
+id: ana-yemek
+name.tr: Ana Yemekler
+name.en: Mains
+name.ar: الأطباق الرئيسية
+name.de: Hauptgerichte
+name.ru: Основные блюда
+
+[category:izgara]
+id: izgara
+name.tr: Izgaralar
+name.en: From the Grill
+name.ar: مشويات
+name.de: Vom Grill
+name.ru: На гриле
+
+[category:tatli]
+id: tatli
+name.tr: Tatlılar
+name.en: Desserts
+name.ar: الحلويات
+name.de: Desserts
+name.ru: Десерты
+
+[category:icecek]
+id: icecek
+name.tr: İçecekler
+name.en: Drinks
+name.ar: المشروبات
+name.de: Getränke
+name.ru: Напитки
+
+[allergen:gluten]
+id: gluten
+label.tr: Gluten
+label.en: Gluten
+label.ar: الغلوتين
+label.de: Gluten
+label.ru: Глютен
+icon: 🌾
+
+[allergen:sut]
+id: sut
+label.tr: Süt/Laktoz
+label.en: Milk/Lactose
+label.ar: الحليب
+label.de: Milch/Laktose
+label.ru: Молоко/лактоза
+icon: 🥛
+
+[allergen:yumurta]
+id: yumurta
+label.tr: Yumurta
+label.en: Egg
+label.ar: البيض
+label.de: Ei
+label.ru: Яйцо
+icon: 🥚
+
+[allergen:yer-fistigi]
+id: yer-fistigi
+label.tr: Yer fıstığı
+label.en: Peanuts
+label.ar: الفول السوداني
+label.de: Erdnüsse
+label.ru: Арахис
+icon: 🥜
+
+[allergen:sert-kabuklu]
+id: sert-kabuklu
+label.tr: Sert kabuklu meyveler
+label.en: Tree nuts
+label.ar: المكسرات
+label.de: Schalenfrüchte
+label.ru: Орехи
+icon: 🌰
+
+[allergen:balik]
+id: balik
+label.tr: Balık
+label.en: Fish
+label.ar: السمك
+label.de: Fisch
+label.ru: Рыба
+icon: 🐟
+
+[allergen:kabuklu]
+id: kabuklu
+label.tr: Kabuklular
+label.en: Crustaceans
+label.ar: القشريات
+label.de: Krebstiere
+label.ru: Ракообразные
+icon: 🦐
+
+[allergen:yumuskak]
+id: yumuskak
+label.tr: Yumuşakçalar
+label.en: Molluscs
+label.ar: الرخويات
+label.de: Weichtiere
+label.ru: Моллюски
+icon: 🐚
+
+[allergen:soya]
+id: soya
+label.tr: Soya
+label.en: Soy
+label.ar: الصويا
+label.de: Soja
+label.ru: Соя
+icon: 🫘
+
+[allergen:kereviz]
+id: kereviz
+label.tr: Kereviz
+label.en: Celery
+label.ar: الكرفس
+label.de: Sellerie
+label.ru: Сельдерей
+icon: 🥬
+
+[allergen:hardal]
+id: hardal
+label.tr: Hardal
+label.en: Mustard
+label.ar: الخردل
+label.de: Senf
+label.ru: Горчица
+icon: 🌱
+
+[allergen:susam]
+id: susam
+label.tr: Susam
+label.en: Sesame
+label.ar: السمسم
+label.de: Sesam
+label.ru: Кунжут
+icon: ⚪
+
+[allergen:sulfit]
+id: sulfit
+label.tr: Sülfitler
+label.en: Sulphites
+label.ar: الكبريتيت
+label.de: Sulfite
+label.ru: Сульфиты
+icon: ◉
+
+[allergen:aci-lupin]
+id: aci-lupin
+label.tr: Acı bakla
+label.en: Lupin
+label.ar: الترمس
+label.de: Lupinen
+label.ru: Люпин
+icon: 🌼
+
+[product:meze]
+id: meze
+category: baslangic
+name.tr: Mevsim mezeleri
+name.en: Seasonal mezze
+name.ar: مقبلات موسمية
+name.de: Saisonales Mezze
+name.ru: Сезонное мезе
+description.tr: Fırınlanmış sebzeler, otlu yoğurt ve çıtır ekşi maya.
+description.en: Roasted vegetables, herbed yoghurt and crisp sourdough.
+description.ar: خضروات مشوية ولبن بالأعشاب وخبز مقرمش.
+description.de: Ofengemüse, Kräuterjoghurt und knuspriges Sauerteigbrot.
+description.ru: Запечённые овощи, йогурт с травами и хрустящий хлеб.
+ingredients: Mevsim sebzeleri, yoğurt, zeytinyağı, ekşi maya ekmeği
+allergens: ["sut","gluten"]
+diet: ["vegetarian"]
+meat: none
+alcohol: false
+pork: false
+image: assets/images/meze.jpg
+variants: [{"name":"Paylaşmalık","weight":"260 g","kcal":310,"price":285}]
+
+[product:humus]
+id: humus
+category: baslangic
+name.tr: Köz patlıcan & humus
+name.en: Smoky aubergine & hummus
+name.ar: باذنجان مشوي وحمص
+name.de: Aubergine & Hummus
+name.ru: Баклажан и хумус
+description.tr: Nohut, tahin, limon ve köz patlıcan.
+description.en: Chickpeas, tahini, lemon and smoky aubergine.
+description.ar: حمص وطحينة وليمون وباذنجان مشوي.
+description.de: Kichererbsen, Tahin, Zitrone und Aubergine.
+description.ru: Нут, тахини, лимон и баклажан.
+ingredients: Nohut, tahin (susam), patlıcan, limon, sarımsak
+allergens: ["susam"]
+diet: ["vegan","gluten-free","dairy-free","peanut-free"]
+meat: none
+alcohol: false
+pork: false
+image: assets/images/humus.jpg
+variants: [{"name":"Paylaşmalık","weight":"220 g","kcal":280,"price":245}]
+
+[product:kalamar]
+id: kalamar
+category: baslangic
+name.tr: Çıtır kalamar
+name.en: Crisp calamari
+name.ar: كاليماري مقرمش
+name.de: Knuspriger Calamari
+name.ru: Хрустящий кальмар
+description.tr: Limonlu ev yapımı tarator ile.
+description.en: With house tarator and fresh lemon.
+description.ar: مع صلصة الطرطور والليمون.
+description.de: Mit hausgemachtem Tarator und Zitrone.
+description.ru: С домашним соусом и лимоном.
+ingredients: Kalamar, buğday unu, yumurta, yoğurt, limon
+allergens: ["yumuskak","gluten","yumurta","sut"]
+diet: []
+meat: seafood
+alcohol: false
+pork: false
+image: assets/images/kalamar.jpg
+variants: [{"name":"1 porsiyon","weight":"180 g","kcal":420,"price":390}]
+
+[product:risotto]
+id: risotto
+category: ana-yemek
+name.tr: Orman mantarlı arpa şehriye
+name.en: Wild mushroom orzo
+name.ar: أورزو بالفطر البري
+name.de: Orzo mit Waldpilzen
+name.ru: Орзо с лесными грибами
+description.tr: Olgunlaştırılmış eski kaşar ve taze kekik.
+description.en: Aged kashar cheese and fresh thyme.
+description.ar: جبنة معتقة وزعتر طازج.
+description.de: Gereifter Kashar und frischer Thymian.
+description.ru: Выдержанный сыр и свежий тимьян.
+ingredients: Arpa şehriye (gluten), mantar, sebze suyu, eski kaşar, tereyağı
+allergens: ["gluten","sut"]
+diet: ["vegetarian"]
+meat: none
+alcohol: false
+pork: false
+image: assets/images/mantar.jpg
+variants: [{"name":"1 porsiyon","weight":"280 g","kcal":560,"price":420},{"name":"1.5 porsiyon","weight":"420 g","kcal":840,"price":590}]
+
+[product:somon]
+id: somon
+category: ana-yemek
+name.tr: Izgara somon
+name.en: Grilled salmon
+name.ar: سلمون مشوي
+name.de: Gegrillter Lachs
+name.ru: Лосось на гриле
+description.tr: Rezene salatası, kapari ve limon sosu.
+description.en: Fennel salad, capers and lemon dressing.
+description.ar: سلطة الشمر والكبر وصلصة الليمون.
+description.de: Fenchelsalat, Kapern und Zitronendressing.
+description.ru: Салат с фенхелем, каперсы и лимонная заправка.
+ingredients: Somon, rezene, kapari, limon, zeytinyağı
+allergens: ["balik","sulfit"]
+diet: ["gluten-free","dairy-free"]
+meat: seafood
+alcohol: false
+pork: false
+image: assets/images/somon.jpg
+variants: [{"name":"1 porsiyon","weight":"220 g","kcal":510,"price":640}]
+
+[product:sebze]
+id: sebze
+category: ana-yemek
+name.tr: Fırın kök sebzeler
+name.en: Roasted root vegetables
+name.ar: خضروات جذرية مشوية
+name.de: Geröstetes Wurzelgemüse
+name.ru: Запечённые корнеплоды
+description.tr: Badem kreması, nar ekşisi ve çıtır tohumlar.
+description.en: Almond cream, pomegranate molasses and crisp seeds.
+description.ar: كريمة اللوز ودبس الرمان والبذور.
+description.de: Mandelcreme, Granatapfelmelasse und Kerne.
+description.ru: Миндальный крем, гранатовый соус и семена.
+ingredients: Havuç, pancar, badem, susam, nar ekşisi
+allergens: ["sert-kabuklu","susam","sulfit"]
+diet: ["vegan","gluten-free","dairy-free","peanut-free"]
+meat: none
+alcohol: false
+pork: false
+image: assets/images/sebze.jpg
+variants: [{"name":"1 porsiyon","weight":"300 g","kcal":390,"price":360}]
+
+[product:kofte]
+id: kofte
+category: izgara
+name.tr: Dana köfte
+name.en: Beef köfte
+name.ar: كفتة لحم بقري
+name.de: Rinder-Köfte
+name.ru: Кёфте из говядины
+description.tr: Kömür ateşinde, köz biber ve sumaklı soğanla.
+description.en: Charcoal-grilled with peppers and sumac onions.
+description.ar: مشوية على الفحم مع الفلفل والبصل بالسماق.
+description.de: Vom Holzkohlegrill mit Paprika und Sumakzwiebeln.
+description.ru: На углях с перцем и луком с сумахом.
+ingredients: Dana eti, soğan, kimyon, ekmek kırıntısı
+allergens: ["gluten"]
+diet: []
+meat: beef
+alcohol: false
+pork: false
+image: assets/images/kofte.jpg
+variants: [{"name":"1 porsiyon","weight":"200 g","kcal":590,"price":520},{"name":"1.5 porsiyon","weight":"300 g","kcal":885,"price":720}]
+
+[product:tavuk]
+id: tavuk
+category: izgara
+name.tr: Kekikli tavuk şiş
+name.en: Thyme chicken skewers
+name.ar: أسياخ دجاج بالزعتر
+name.de: Hähnchenspieße mit Thymian
+name.ru: Куриный шашлык с тимьяном
+description.tr: Yoğurt marinasyonu, bulgur ve köz domates.
+description.en: Yoghurt marinade, bulgur and charred tomato.
+description.ar: تتبيلة اللبن والبرغل والطماطم المشوية.
+description.de: Joghurtmarinade, Bulgur und Tomate.
+description.ru: Маринад из йогурта, булгур и томаты.
+ingredients: Tavuk, yoğurt, bulgur (gluten), kekik
+allergens: ["sut","gluten"]
+diet: []
+meat: chicken
+alcohol: false
+pork: false
+image: assets/images/tavuk.jpg
+variants: [{"name":"1 porsiyon","weight":"220 g","kcal":540,"price":465}]
+
+[product:levrek]
+id: levrek
+category: izgara
+name.tr: Günün balığı
+name.en: Catch of the day
+name.ar: سمك اليوم
+name.de: Fang des Tages
+name.ru: Рыба дня
+description.tr: Mevsim otları, limon ve zeytinyağıyla ızgara.
+description.en: Grilled with seasonal herbs, lemon and olive oil.
+description.ar: مشوي بالأعشاب الموسمية والليمون وزيت الزيتون.
+description.de: Mit Saisonkräutern, Zitrone und Olivenöl gegrillt.
+description.ru: На гриле с сезонными травами, лимоном и оливковым маслом.
+ingredients: Mevsim balığı, zeytinyağı, limon, otlar
+allergens: ["balik"]
+diet: ["gluten-free","dairy-free"]
+meat: seafood
+alcohol: false
+pork: false
+image: assets/images/balik.jpg
+variants: [{"name":"1 porsiyon","weight":"250 g","kcal":460,"price":680}]
+
+[product:sutlac]
+id: sutlac
+category: tatli
+name.tr: Fırın sütlaç
+name.en: Baked rice pudding
+name.ar: أرز بالحليب مخبوز
+name.de: Ofen-Milchreis
+name.ru: Запечённый рисовый пудинг
+description.tr: Tarçın ve fındık kırığı ile.
+description.en: Finished with cinnamon and hazelnut.
+description.ar: مع القرفة والبندق.
+description.de: Mit Zimt und Haselnuss.
+description.ru: С корицей и фундуком.
+ingredients: Süt, pirinç, şeker, yumurta, fındık
+allergens: ["sut","yumurta","sert-kabuklu"]
+diet: ["vegetarian","gluten-free"]
+meat: none
+alcohol: false
+pork: false
+image: assets/images/sutlac.jpg
+variants: [{"name":"1 kase","weight":"180 g","kcal":340,"price":220}]
+
+[product:baklava]
+id: baklava
+category: tatli
+name.tr: Fıstıklı baklava
+name.en: Pistachio baklava
+name.ar: بقلاوة بالفستق
+name.de: Baklava mit Pistazien
+name.ru: Пахлава с фисташками
+description.tr: İnce yufka, Antep fıstığı ve hafif şerbet.
+description.en: Delicate pastry, pistachio and light syrup.
+description.ar: عجينة رقيقة وفستق وقطر خفيف.
+description.de: Dünner Teig, Pistazien und leichter Sirup.
+description.ru: Тонкое тесто, фисташки и лёгкий сироп.
+ingredients: Buğday unu, tereyağı, Antep fıstığı, şeker
+allergens: ["gluten","sut","sert-kabuklu"]
+diet: ["vegetarian"]
+meat: none
+alcohol: false
+pork: false
+image: assets/images/baklava.jpg
+variants: [{"name":"2 dilim","weight":"120 g","kcal":490,"price":260}]
+
+[product:limonata]
+id: limonata
+category: icecek
+name.tr: Ev yapımı limonata
+name.en: House lemonade
+name.ar: ليموناضة منزلية
+name.de: Hausgemachte Limonade
+name.ru: Домашний лимонад
+description.tr: Taze limon, nane ve az şeker.
+description.en: Fresh lemon, mint and a little sugar.
+description.ar: ليمون طازج ونعناع وقليل من السكر.
+description.de: Frische Zitrone, Minze und wenig Zucker.
+description.ru: Свежий лимон, мята и немного сахара.
+ingredients: Limon, nane, şeker, su
+allergens: []
+diet: ["vegan","gluten-free","dairy-free","peanut-free"]
+meat: none
+alcohol: false
+pork: false
+image: assets/images/limonata.jpg
+variants: [{"name":"250 ml","weight":"250 ml","kcal":75,"price":110},{"name":"500 ml","weight":"500 ml","kcal":150,"price":185},{"name":"1 L","weight":"1 L","kcal":300,"price":320}]

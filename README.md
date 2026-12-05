@@ -10,7 +10,7 @@ Gastrova; GitHub Pages üzerinde statik olarak çalışan, çevrimdışı menü 
 - Service Worker önbelleği, web uygulaması manifesti ve çevrimdışı menü
 - TR, EN, AR, DE ve RU ürün/site metinleri; tarayıcı diline göre ilk seçim
 - Ürün varyantları, gramaj, fiyat, enerji, içerik, et türü, alkol/domuz uyarıları, 14 alerjen ve diyet filtreleri
-- JSON tabanlı `.syl` ve `.bezeme` dosyaları; tarayıcıda sıkıştırılmış `.sylambar` yerel yedeği
+- Yerel Syl ayrıştırıcısıyla okunan `.syl` ve `.bezeme` kaynakları; tarayıcıda sıkıştırılmış `.sylambar` yedeği
 - Tarayıcıda AES-GCM/PBKDF2 ile şifreli yerel parola doğrulaması ve isteğe bağlı PAT kasası
 - Canvas QR damga üretimi ve fotoğraflar için dHash benzerlik kontrolü
 - Kod göstermeyen form tabanlı CMS: kategori, ürün, alerjen, site sayfaları ve özel sayfa CRUD işlemleri
@@ -22,7 +22,7 @@ Gastrova; GitHub Pages üzerinde statik olarak çalışan, çevrimdışı menü 
 - **HTML5:** Tek sayfalı uygulama kabuğu, erişilebilir formlar ve semantik içerik.
 - **CSS3:** Mobil öncelikli düzen, açık/koyu tema ve uygulama bileşenleri.
 - **Vanilla JavaScript (ES6+):** Yönlendirme, dil seçimi, menü/alerjen filtreleri, yönetim paneli, QR üretimi ve çevrimdışı akış. React/Vue gibi framework veya çalışma zamanı paketi gerekmez.
-- **JSON tabanlı proje verisi:** `data/menu.syl`, `data/site.syl` ve `data/tema.bezeme`; bu uygulama bu dosyaları tarayıcıda `JSON.parse` ile okur. `.syl` uzantısı tek başına başka bir dilin özel gramerini çalıştırdığı anlamına gelmez.
+- **syl veri/tema biçimi:** `data/menu.syl` ve `data/site.syl`, `@lang primary=tr secondary=en`, `[bölüm]` ve `anahtar: değer` yapısını kullanır. Gastrova'nın sıfır bağımlılıklı `syl.js` ayrıştırıcısı bu Syl sözdizimini, ayrıca CMS için noktalı alan yollarını ve türü korunmuş JSON dizi/nesne değerlerini işler. `data/tema.bezeme`, `@theme` yönergesi ile `[colors]`, `[type]` ve `[radius]` bölümlerini kullanır. Eski JSON biçimindeki dosyalar da geçiş için okunabilir; kaydetme ve dışa aktarma Syl biçimindedir.
 - **Deflate + Base64 kapsayıcı:** `data/veritabani.sylambar`, sıkıştırılmış JSON menü yedeğidir. Tarayıcı `CompressionStream`/`DecompressionStream` destekliyorsa yerel sıkıştırılmış kayıt üretip açar.
 - **Web Crypto API:** PBKDF2-HMAC-SHA-256 ile anahtar türetme ve AES-256-GCM ile tarayıcıdaki kasa verilerini şifreleme.
 - **Service Worker, Web App Manifest ve Canvas:** PWA kurulumu/önbelleği, masa numaralı QR PNG üretimi ve dHash görsel benzerlik kontrolü.
@@ -55,13 +55,13 @@ Yönetim panelindeki **QR Damga** sekmesinde masa numarası ile çerçeve seçip
 
 ## Veri biçimleri ve mevzuat notu
 
-`data/menu.syl` ve `data/site.syl` JSON sözdizimli `.syl` kaynaklarıdır; `data/tema.bezeme` renk/tasarım belirteçlerini içerir. `data/veritabani.sylambar`, başlangıçta sıkıştırılmış JSON taşıyan bir metin kapsayıcısıdır; tarayıcıda güncel yedeği üretilebilir. Menüde 14 temel alerjen, içerik ve beslenme uyarısı alanları örnek veri olarak yer alır.
+`.syl` dosyaları `@lang`, köşeli parantezli bölümler ve `anahtar: değer` satırlarından oluşur; örneğin `[product:corba]`, `name.tr: Günün çorbası` ve `variants: [{"name":"Kase","price":95}]`. Gastrova, Syl'in direktif/bölüm/anahtar-değer yapısını CMS için noktalı nested anahtarlar ve türü korumak üzere JSON biçimli dizi/nesne değerleriyle genişletir; bu uzantılar Gastrova'nın `syl.js` ayrıştırıcısı tarafından işlenir. `.bezeme` dosyası `@theme gastrova` ile başlar ve tema değerlerini bölüm bölüm tanımlar. JSON tabanlı eski dosyalar geriye dönük okunabilir. `data/veritabani.sylambar`, Deflate ile sıkıştırılmış JSON menü yedeği taşıyan metin kapsayıcısıdır. Menüde 14 temel alerjen, içerik ve beslenme uyarısı alanları örnek veri olarak yer alır.
 
 Bu örnek uygulama mevzuat danışmanlığı veya uygunluk sertifikası değildir. Ürün bileşenleri, çapraz bulaşma, alerjen beyanı, porsiyon enerjisi, et/alkol bildirimleri ve fiyat bilgilerini işletme doğrulamalı; yürürlükteki Türkiye ve AB mevzuatını yetkin danışmanla teyit etmelidir. Bilgilerin eksik veya güncel olmamasından uygulama sorumlu tutulamaz.
 
 ## GitHub dil çubuğu
 
-GitHub'daki Languages çubuğu GitHub Linguist'in desteklediği dil tanımlarından otomatik oluşturulur; depo ayarlarıyla yeni bir özel dil adı eklenemez. Bu projedeki `.syl` dosyaları JSON verisi içerir ve syl ekosistemi olarak README/topic'lerde belgelenir; ancak Linguist tarafından desteklenmeyen `Syl` adını yalnızca depo ayarlarıyla bu çubukta göstermek mümkün değildir.
+GitHub'daki Languages çubuğu GitHub Linguist'in desteklediği dil tanımlarından otomatik oluşturulur; depo ayarlarıyla yeni bir özel dil adı eklenemez. Bu depodaki `.syl` ve `.bezeme` dosyaları artık JSON belge değil, bölümlü Syl sözdizimidir ve tarayıcıda `syl.js` ile ayrıştırılır. Bununla birlikte GitHub Linguist'te Syl dil tanımı bulunmadığından, bu uygulama değişikliği Languages çubuğunda otomatik olarak yeni bir "Syl" dili oluşturmaz; bunun için Linguist'in ayrı bir upstream dil desteği kabul etmesi gerekir.
 
 ## English
 
@@ -79,7 +79,7 @@ An optional fine-grained GitHub token with only **Contents: Read and write** per
 
 ### The syl ecosystem in this project
 
-- **syl — language and theme engine:** organizes multilingual text and presentation rules in editable project files. This demo reads its `.syl` and `.bezeme` files as JSON, so the restaurant can edit content without a build step or a runtime package manager.
+- **syl — language and theme engine:** this project stores content in sectioned `.syl` files (`@lang`, `[section]`, `key: value`) and theme tokens in `.bezeme` (`@theme`, `[colors]`, `[type]`, `[radius]`). The local `syl.js` parser handles Gastrova's dotted nested keys and typed JSON literals for CMS arrays/objects, without a build step, runtime package manager, or external parser dependency. Legacy JSON source files remain readable during migration.
 - **sylambar — compressed local datastore:** packages JSON data with Deflate compression and supports local create/read/update/delete workflows. Here, `data/veritabani.sylambar` is the compressed menu snapshot; the browser can keep edits locally, export a backup, or publish the files to the restaurant's GitHub repository. The public menu can be opened from any internet-connected phone or computer, but browser-local edits do **not** automatically sync between devices. Publishing the files is what distributes an update to other visitors.
 - **sylsir — encryption layer:** demonstrates browser-side AES-GCM encryption with a key derived using PBKDF2. This project uses that approach for a local password check and an optional encrypted GitHub-token vault. Encryption protects stored ciphertext only when the password and device are protected; it is not an absolute promise that nobody can decrypt data. A lost password cannot be recovered, and a static site's public source and published menu are still visible.
 - **syldamga — visual identity and QR stamps:** creates framed QR PNGs and compares images using a 64-bit dHash and Hamming distance. In this demo, dHash is a visual similarity hint for a staff member; it is not encryption, face recognition, or cryptographic proof that a label is genuine. A photo-based “visual code that opens a link” would need a separate camera/recognition flow that maps a marker to a URL; this demo's image check does not navigate to a link. Image files, including face photos, would need a separate encryption design and explicit privacy safeguards.

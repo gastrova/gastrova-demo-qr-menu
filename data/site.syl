@@ -1,35 +1,30 @@
-{
-  "brand": "Gastrova",
-  "tagline": {
-    "tr": "Mevsimin sofrası.", "en": "A table set by the seasons.",
-    "ar": "مائدة من وحي الفصول.", "de": "Ein Tisch im Rhythmus der Jahreszeiten.",
-    "ru": "Вкус каждого сезона."
-  },
-  "intro": {
-    "tr": "Yerel üreticilerden, mevsiminde gelen malzemelerle hazırlanan sade ve cömert tabaklar.",
-    "en": "Honest, generous plates made with seasonal ingredients from local growers.",
-    "ar": "أطباق صادقة وكريمة من مكونات موسمية محلية.",
-    "de": "Ehrliche, großzügige Gerichte aus saisonalen Zutaten lokaler Erzeuger.",
-    "ru": "Щедрые блюда из сезонных продуктов местных фермеров."
-  },
-  "story": {
-    "tr": "Gastrova, iyi yemeğin iyi malzemeyle başladığına inanır. Mutfağımızda mevsimi takip ediyor, üreticilerimizle kurduğumuz bağları sofranıza taşıyoruz.",
-    "en": "At Gastrova, good food begins with good ingredients. We follow the seasons and bring our relationships with local growers to your table.",
-    "ar": "في جاستروفا، يبدأ الطعام الجيد بمكونات جيدة. نتبع المواسم ونقدم لكم منتجات مزارعينا المحليين.",
-    "de": "Bei Gastrova beginnt gutes Essen mit guten Zutaten. Wir folgen den Jahreszeiten und bringen die Arbeit unserer Erzeuger auf den Tisch.",
-    "ru": "В Gastrova хорошая еда начинается с хороших продуктов. Мы следуем сезонам и знакомим вас с местными производителями."
-  },
-  "contact": {
-    "address": "Karaköy, İstanbul",
-    "phone": "+90 212 555 01 26",
-    "email": "merhaba@gastrova.example",
-    "hours": { "tr": "Her gün 12.00–23.00", "en": "Daily 12 pm–11 pm", "ar": "يومياً 12:00–23:00", "de": "Täglich 12–23 Uhr", "ru": "Ежедневно 12:00–23:00" }
-  },
-  "footer": "Bu proje, 'syl' ekosisteminin fikir babası ve geliştiricisi Mustafa SOYLU'nun açık kaynak mimarisi temel alınarak geliştirilmiştir. Kendisine açık kaynak dünyasına katkıları için teşekkür ederiz.",
-  "credits": [
-    { "name": "syl", "url": "https://github.com/mustafa-soylu-full-stack-developer/syl" },
-    { "name": "sylambar", "url": "https://github.com/mustafa-soylu-full-stack-developer/sylambar" },
-    { "name": "sylsir", "url": "https://github.com/mustafa-soylu-full-stack-developer/sylsir" },
-    { "name": "syldamga", "url": "https://github.com/mustafa-soylu-full-stack-developer/syldamga" }
-  ]
-}
+@lang primary=tr secondary=en
+@version 1.0
+
+[site]
+brand: Gastrova
+tagline.tr: Mevsimin sofrası.
+tagline.en: A table set by the seasons.
+tagline.ar: مائدة من وحي الفصول.
+tagline.de: Ein Tisch im Rhythmus der Jahreszeiten.
+tagline.ru: Вкус каждого сезона.
+intro.tr: Yerel üreticilerden, mevsiminde gelen malzemelerle hazırlanan sade ve cömert tabaklar.
+intro.en: Honest, generous plates made with seasonal ingredients from local growers.
+intro.ar: أطباق صادقة وكريمة من مكونات موسمية محلية.
+intro.de: Ehrliche, großzügige Gerichte aus saisonalen Zutaten lokaler Erzeuger.
+intro.ru: Щедрые блюда из сезонных продуктов местных фермеров.
+story.tr: Gastrova, iyi yemeğin iyi malzemeyle başladığına inanır. Mutfağımızda mevsimi takip ediyor, üreticilerimizle kurduğumuz bağları sofranıza taşıyoruz.
+story.en: At Gastrova, good food begins with good ingredients. We follow the seasons and bring our relationships with local growers to your table.
+story.ar: في جاستروفا، يبدأ الطعام الجيد بمكونات جيدة. نتبع المواسم ونقدم لكم منتجات مزارعينا المحليين.
+story.de: Bei Gastrova beginnt gutes Essen mit guten Zutaten. Wir folgen den Jahreszeiten und bringen die Arbeit unserer Erzeuger auf den Tisch.
+story.ru: В Gastrova хорошая еда начинается с хороших продуктов. Мы следуем сезонам и знакомим вас с местными производителями.
+contact.address: Karaköy, İstanbul
+contact.phone: +90 212 555 01 26
+contact.email: merhaba@gastrova.example
+contact.hours.tr: Her gün 12.00–23.00
+contact.hours.en: Daily 12 pm–11 pm
+contact.hours.ar: يومياً 12:00–23:00
+contact.hours.de: Täglich 12–23 Uhr
+contact.hours.ru: Ежедневно 12:00–23:00
+footer: Bu proje, 'syl' ekosisteminin fikir babası ve geliştiricisi Mustafa SOYLU'nun açık kaynak mimarisi temel alınarak geliştirilmiştir. Kendisine açık kaynak dünyasına katkıları için teşekkür ederiz.
+credits: [{"name":"syl","url":"https://github.com/mustafa-soylu-full-stack-developer/syl"},{"name":"sylambar","url":"https://github.com/mustafa-soylu-full-stack-developer/sylambar"},{"name":"sylsir","url":"https://github.com/mustafa-soylu-full-stack-developer/sylsir"},{"name":"syldamga","url":"https://github.com/mustafa-soylu-full-stack-developer/syldamga"}]

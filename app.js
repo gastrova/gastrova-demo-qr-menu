@@ -120,10 +120,13 @@
     </article></main>`;
   }
 
-  async function loadSource(file) {
+  async function loadText(file) {
     const response = await fetch(`${BASE_PATH}/data/${file}`, { cache: "no-cache" });
     if (!response.ok) throw new Error(`${file} yüklenemedi (${response.status}).`);
-    return JSON.parse(await response.text());
+    return response.text();
+  }
+  async function loadSource(file) {
+    return JSON.parse(await loadText(file));
   }
   function currentMenu() {
     return menu;
@@ -1021,9 +1024,9 @@
       const data = currentMenu();
       const archive = await makeSylambar(data);
       const siteData = currentSite();
-      downloadBlob("menu.syl", new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      downloadBlob("menu.syl", new Blob([window.GastrovaSyl.serializeMenu(data)], { type: "text/plain;charset=utf-8" }));
       downloadBlob("veritabani.sylambar", new Blob([archive], { type: "application/json" }));
-      downloadBlob("site.syl", new Blob([JSON.stringify(siteData, null, 2)], { type: "application/json" }));
+      downloadBlob("site.syl", new Blob([window.GastrovaSyl.serializeSite(siteData)], { type: "text/plain;charset=utf-8" }));
       showAdminMessage("Menü, sıkıştırılmış veri tabanı ve site içerikleri indirildi.");
     } catch (error) {
       showAdminMessage(`Yedek indirilemedi: ${error.message}`, "error", true);
@@ -1056,9 +1059,9 @@
       const archive = await makeSylambar(data);
       const siteData = currentSite();
       setStatus(status, "GitHub API ile yayınlanıyor…");
-      await putGitHubFile(ownerRepo, "data/menu.syl", JSON.stringify(data, null, 2), token);
+      await putGitHubFile(ownerRepo, "data/menu.syl", window.GastrovaSyl.serializeMenu(data), token);
       await putGitHubFile(ownerRepo, "data/veritabani.sylambar", archive, token);
-      await putGitHubFile(ownerRepo, "data/site.syl", JSON.stringify(siteData, null, 2), token);
+      await putGitHubFile(ownerRepo, "data/site.syl", window.GastrovaSyl.serializeSite(siteData), token);
       if (tokenInput) document.getElementById("github-token").value = "";
       setStatus(status, "Menü, site içerikleri ve sıkıştırılmış yedek depoya gönderildi. GitHub Pages yayını birkaç dakika sürebilir.", "success");
     } catch (error) {
@@ -1367,7 +1370,10 @@
 
   async function init() {
     try {
-      [menu, site] = await Promise.all([loadSource("menu.syl"), loadSource("site.syl")]);
+      [menu, site] = await Promise.all([
+        loadText("menu.syl").then((text) => window.GastrovaSyl.parseMenu(text)),
+        loadText("site.syl").then((text) => window.GastrovaSyl.parseSite(text))
+      ]);
       try {
         const savedSite = localStorage.getItem(SITE_KEY);
         if (savedSite) {
@@ -1405,7 +1411,7 @@
       const savedLanguage = localStorage.getItem("gastrova:language");
       if (savedLanguage && availableLanguages().includes(savedLanguage)) language = savedLanguage;
       try {
-        const theme = await loadSource("tema.bezeme");
+        const theme = window.GastrovaSyl.parseTheme(await loadText("tema.bezeme"));
         setupTheme(theme);
       } catch (error) {
         console.warn("Theme data could not be loaded; CSS defaults will be used.", error);

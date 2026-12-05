@@ -1,7 +1,7 @@
 "use strict";
 
-const CACHE_NAME = "gastrova-offline-v1";
-const CORE_FILES = ["", "index.html", "styles.css", "app.js", "manifest.json", "data/menu.syl", "data/site.syl", "data/tema.bezeme", "data/veritabani.sylambar"];
+const CACHE_NAME = "gastrova-offline-v2";
+const CORE_FILES = ["", "index.html", "styles.css", "syl.js", "app.js", "manifest.json", "data/menu.syl", "data/site.syl", "data/tema.bezeme", "data/veritabani.sylambar"];
 const IMAGE_FILES = [
   "assets/favicon.svg", "assets/images/hero.jpg", "assets/images/meze.jpg", "assets/images/humus.jpg",
   "assets/images/kalamar.jpg", "assets/images/mantar.jpg", "assets/images/somon.jpg", "assets/images/sebze.jpg",
