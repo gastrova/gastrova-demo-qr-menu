@@ -18,6 +18,7 @@
   const TOKEN_KEY = `${STORAGE_PREFIX}:github-vault`;
   const HASH_KEY = `${STORAGE_PREFIX}:stamp-hashes`;
   const LANGS = ["tr", "en", "ar", "de", "ru"];
+  const LANGUAGE_NAMES = { tr: "Türkçe", en: "English", ar: "العربية", de: "Deutsch", ru: "Русский" };
   const UI = {
     tr: { home: "Ana Sayfa", menu: "Menü", about: "Hakkımızda", contact: "İletişim", admin: "Yönetim", menuTitle: "Mevsimin lezzetleri", search: "Menüde ara…", filters: "Alerjen & diyet filtreleri", all: "Tümü", ingredients: "İçindekiler", allergens: "Alerjenler", meat: "Et türü", calories: "Enerji", alcohol: "Alkol içerir", pork: "Domuz eti/türevi içerir", legal: "Fiyatlarımıza KDV dahildir. Cihazı olmayan misafirlerimiz için basılı menü ve alerjen listemiz mevcuttur.", details: "Detayları gör", notFound: "Bu filtrelerle eşleşen ürün bulunamadı.", adminTitle: "Yönetim paneli", password: "Ana parola", username: "Kullanıcı adı", login: "Panele gir", create: "Parola oluştur ve devam et", demo: "Demo Modu Aktif: Yaptığınız değişiklikler tarayıcınızda anlık test edilir ancak demo sunucuya kaydedilmez. Kendi işletmenizde kullanmak için projeyi indirin veya kendi GitHub Token'ınızı bağlayarak değişiklikleri doğrudan kendi deponuza kaydedin.", save: "Yerel kaydet", download: "Dosyaları indir", publish: "Kaydet ve yayınla", qr: "QR Damga", verify: "Damga doğrula", editor: "Menü verisi", pages: "Kurumsal sayfalar", settings: "Yayın ayarları", table: "Masa numarası", frame: "Çerçeve", generate: "QR oluştur", photo: "Etiket fotoğrafı", compare: "Fotoğrafı karşılaştır", locked: "Parola doğrulanamadı.", saved: "Değişiklikler bu tarayıcıya kaydedildi.", logout: "Oturumu kapat", repo: "GitHub sahibi/depo", token: "Fine-grained GitHub token", savedToken: "Token şifreli kasaya kaydedildi.", loading: "Yükleniyor…" },
     en: { home: "Home", menu: "Menu", about: "Our story", contact: "Contact", admin: "Admin", menuTitle: "Flavours of the season", search: "Search the menu…", filters: "Allergen & diet filters", all: "All", ingredients: "Ingredients", allergens: "Allergens", meat: "Meat type", calories: "Energy", alcohol: "Contains alcohol", pork: "Contains pork/derivatives", legal: "Prices include VAT. Printed menus and allergen lists are available for guests without a device.", details: "View details", notFound: "No items match these filters.", adminTitle: "Admin panel", password: "Master password", username: "Username", login: "Sign in", create: "Create password and continue", demo: "Demo mode: changes are stored in this browser for testing and are not saved to a demo server. Download the project for your business, or connect your own GitHub token to publish to your repository.", save: "Save locally", download: "Download files", publish: "Save and publish", qr: "QR stamp", verify: "Verify stamp", editor: "Menu data", pages: "Site pages", settings: "Publishing settings", table: "Table number", frame: "Frame", generate: "Generate QR", photo: "Label photo", compare: "Compare photo", locked: "Password could not be verified.", saved: "Changes saved in this browser.", logout: "Sign out", repo: "GitHub owner/repository", token: "Fine-grained GitHub token", savedToken: "Token saved in the encrypted vault.", loading: "Loading…" },
@@ -50,15 +51,38 @@
   let adminPassword = "";
   let adminPanel = false;
   let adminTab = "menu";
+  let menuView = "overview";
+  let editingCategoryId = null;
+  let editingProductId = null;
+  let editingAllergenId = null;
+  let editingCustomPageId = null;
+  let sitePage = "home";
+  let adminMessage = "";
+  let adminMessageType = "success";
   let generatedQr = null;
 
   const t = (key) => (UI[language] || UI.tr)[key] || UI.tr[key] || key;
+  const availableLanguages = () => [...new Set([
+    ...LANGS,
+    ...(currentMenu()?.languages || []),
+    ...(currentSite()?.languages || [])
+  ])];
+  const languageLabel = (code) => LANGUAGE_NAMES[code] || code.toUpperCase();
+  const safeLanguageCode = (code) => {
+    try {
+      const canonical = Intl.getCanonicalLocales(code.trim())[0];
+      return /^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2}|-[0-9]{3})?$/.test(canonical) ? canonical : "";
+    } catch (_) {
+      return "";
+    }
+  };
   const localeValue = (value) => typeof value === "string" ? value : value?.[language] || value?.tr || value?.en || "";
   const localize = (value) => {
     if (!value) return "";
     if (typeof value === "object" && !Array.isArray(value)) return localeValue(value);
     return String(value);
   };
+  const cloneData = (value) => JSON.parse(JSON.stringify(value));
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
@@ -80,12 +104,20 @@
   function chooseLanguage() {
     try {
       const saved = localStorage.getItem("gastrova:language");
-      if (LANGS.includes(saved)) return saved;
+      if (saved && availableLanguages().includes(saved)) return saved;
     } catch (error) {
       console.warn("Language preference could not be read.", error);
     }
     const browser = (navigator.language || "tr").slice(0, 2).toLowerCase();
     return LANGS.includes(browser) ? browser : "tr";
+  }
+  function customPageView(page) {
+    const content = localeValue(page.content);
+    const image = page.image ? `<img src="${escapeHtml(page.image)}" alt="${escapeHtml(localeValue(page.title))}" loading="lazy">` : "";
+    return `<main class="shell section"><article class="custom-page">
+      ${image}<div class="eyebrow">GASTROVA</div><h1>${escapeHtml(localeValue(page.title))}</h1>
+      <div class="custom-page-content">${escapeHtml(content).replace(/\n/g, "<br>")}</div>
+    </article></main>`;
   }
 
   async function loadSource(file) {
@@ -94,26 +126,14 @@
     return JSON.parse(await response.text());
   }
   function currentMenu() {
-    try {
-      const stored = localStorage.getItem(MENU_KEY);
-      return stored ? JSON.parse(stored) : menu;
-    } catch (error) {
-      console.warn("Saved menu could not be read; using the published menu.", error);
-      return menu;
-    }
+    return menu;
   }
   function currentSite() {
-    try {
-      const stored = localStorage.getItem(SITE_KEY);
-      return stored ? JSON.parse(stored) : site;
-    } catch (error) {
-      console.warn("Saved site content could not be read; using the published content.", error);
-      return site;
-    }
+    return site;
   }
   function setDocumentLanguage() {
     document.documentElement.lang = language;
-    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+    document.documentElement.dir = language.split("-")[0] === "ar" ? "rtl" : "ltr";
   }
   function setupTheme(theme) {
     if (!theme?.colors) return;
@@ -129,7 +149,8 @@
   }
   function goto(next, push = true) {
     const path = next.split("?")[0];
-    if (!["/", "/menu", "/hakkimizda", "/iletisim", "/admin"].includes(path)) next = "/";
+    const customPage = (currentSite()?.pages || []).some((page) => `/${page.slug}` === path);
+    if (!["/", "/menu", "/hakkimizda", "/iletisim", "/admin"].includes(path) && !customPage) next = "/";
     if (push) history.pushState({}, "", href(next));
     route = routeFromLocation();
     render();
@@ -143,10 +164,11 @@
       <a class="brand" href="${href("/")}" data-route="/">gastro<span>va</span></a>
       <nav class="nav-links" aria-label="Main navigation">
         ${navLink("/", "home")}${navLink("/menu", "menu")}${navLink("/hakkimizda", "about")}${navLink("/iletisim", "contact")}
+        ${(currentSite()?.pages || []).map((page) => `<a href="${escapeHtml(href(`/${page.slug}`))}" data-route="/${escapeHtml(page.slug)}" class="${route === `/${page.slug}` ? "active" : ""}">${escapeHtml(localeValue(page.title))}</a>`).join("")}
         ${navLink("/admin", "admin")}
       </nav>
       <div class="nav-tools"><select class="lang-select" id="language-select" aria-label="Language">
-        ${LANGS.map((lang) => `<option value="${lang}" ${lang === language ? "selected" : ""}>${lang.toUpperCase()}</option>`).join("")}
+        ${availableLanguages().map((lang) => `<option value="${escapeHtml(lang)}" ${lang === language ? "selected" : ""}>${escapeHtml(languageLabel(lang))}</option>`).join("")}
       </select><button class="icon-button" id="theme-toggle" aria-label="Toggle dark mode">${document.documentElement.dataset.theme === "dark" ? "☀" : "☾"}</button></div>
     </div></header>`;
   }
@@ -181,7 +203,9 @@
   function setSchema(page) {
     const schema = document.getElementById("schema-data");
     const siteData = currentSite();
-    const pageTitle = page === "/menu" ? `${t("menu")} — Gastrova` :
+    const customPage = siteData?.pages?.find((item) => `/${item.slug}` === page);
+    const pageTitle = customPage ? `${localeValue(customPage.title)} — Gastrova` :
+      page === "/menu" ? `${t("menu")} — Gastrova` :
       page === "/hakkimizda" ? `${t("about")} — Gastrova` :
         page === "/iletisim" ? `${t("contact")} — Gastrova` : "Gastrova — Mevsimin Sofrası";
     document.title = page === "/admin" ? `${t("adminTitle")} — Gastrova` : pageTitle;
@@ -244,12 +268,14 @@
     const labels = productLabels(product).map((label) => `<span class="tag">${escapeHtml(label)}</span>`).join("");
     const dietTags = (product.diet || []).map((id) => DIETS.find((diet) => diet.id === id)).filter(Boolean)
       .slice(0, 2).map((diet) => `<span class="tag">${escapeHtml(localeValue(diet.label))}</span>`).join("");
+    const variants = product.variants || [];
     return `<article class="product-card" data-product="${escapeHtml(product.id)}">
       <img class="product-image" src="${escapeHtml(product.image)}" alt="${escapeHtml(localeValue(product.name))}" loading="lazy">
       <div class="product-body"><div class="product-topline"><h3>${escapeHtml(localeValue(product.name))}</h3><span class="price">${money(variant.price)}</span></div>
         <p class="product-description">${escapeHtml(localeValue(product.description))}</p>
         <div class="tag-row">${labels}${dietTags}${allergens}</div>
-        <div class="product-actions"><span class="small-meta">${escapeHtml(variant.weight || "")} · ${Number(variant.kcal) || 0} kcal</span><button class="detail-link" data-product-detail="${escapeHtml(product.id)}">${escapeHtml(t("details"))} ↗</button></div>
+        <div class="product-actions"><select class="variant-select" data-card-variant="${escapeHtml(product.id)}" aria-label="Porsiyon seç">${variants.map((item, index) => `<option value="${index}">${escapeHtml(item.name || "")}${item.weight ? ` · ${escapeHtml(item.weight)}` : ""}</option>`).join("")}</select>
+        <span class="small-meta">${escapeHtml(variant.weight || "")} · ${Number(variant.kcal) || 0} kcal</span><button class="detail-link" data-product-detail="${escapeHtml(product.id)}">${escapeHtml(t("details"))} ↗</button></div>
       </div>
     </article>`;
   }
@@ -276,7 +302,7 @@
     const catalog = currentMenu();
     const products = (catalog?.products || []).filter((product) => {
       const categoryMatches = activeCategory === "all" || product.category === activeCategory;
-      const search = `${localeValue(product.name)} ${localeValue(product.description)} ${product.ingredients || ""}`.toLocaleLowerCase(language);
+      const search = `${localeValue(product.name)} ${localeValue(product.description)} ${localeValue(product.ingredients)}`.toLocaleLowerCase(language);
       const searchMatches = !query || search.includes(query.toLocaleLowerCase(language));
       const filterMatches = [...activeFilters].every((filter) => {
         const [kind, value] = filter.split(":");
@@ -285,9 +311,20 @@
       return categoryMatches && searchMatches && filterMatches;
     });
     grid.innerHTML = products.length ? products.map(cardMarkup).join("") : `<div class="empty-state">${escapeHtml(t("notFound"))}</div>`;
-    grid.querySelectorAll("[data-product-detail]").forEach((button) => button.addEventListener("click", () => openProduct(button.dataset.productDetail)));
+    grid.querySelectorAll("[data-product-detail]").forEach((button) => button.addEventListener("click", () => {
+      const selected = Number(button.closest(".product-card")?.querySelector("[data-card-variant]")?.value) || 0;
+      openProduct(button.dataset.productDetail, selected);
+    }));
+    grid.querySelectorAll("[data-card-variant]").forEach((select) => select.addEventListener("change", () => {
+      const product = catalog.products.find((item) => item.id === select.dataset.cardVariant);
+      const variant = product?.variants?.[Number(select.value)];
+      const card = select.closest(".product-card");
+      if (!variant || !card) return;
+      card.querySelector(".price").textContent = money(variant.price);
+      card.querySelector(".small-meta").textContent = `${variant.weight || ""} · ${Number(variant.kcal) || 0} kcal`;
+    }));
   }
-  function openProduct(id) {
+  function openProduct(id, selectedVariant = 0) {
     const product = currentMenu()?.products?.find((item) => item.id === id);
     if (!product) return;
     const overlay = document.createElement("div");
@@ -296,10 +333,10 @@
       <button class="modal-close" aria-label="Close">×</button><img src="${escapeHtml(product.image)}" alt="${escapeHtml(localeValue(product.name))}">
       <div class="modal-content"><div class="eyebrow">${escapeHtml(localeValue(currentMenu().categories.find((category) => category.id === product.category)?.name))}</div>
       <h2>${escapeHtml(localeValue(product.name))}</h2><p>${escapeHtml(localeValue(product.description))}</p>
-      <div class="field"><label for="variant-choice">${escapeHtml(t("details"))}</label><select id="variant-choice">${(product.variants || []).map((variant, index) => `<option value="${index}">${escapeHtml(variant.name)} · ${escapeHtml(variant.weight)} · ${variant.kcal} kcal · ${money(variant.price)}</option>`).join("")}</select></div>
+      <div class="field"><label for="variant-choice">${escapeHtml(t("details"))}</label><select id="variant-choice">${(product.variants || []).map((variant, index) => `<option value="${index}" ${index === selectedVariant ? "selected" : ""}>${escapeHtml(variant.name)} · ${escapeHtml(variant.weight)} · ${variant.kcal} kcal · ${money(variant.price)}</option>`).join("")}</select></div>
       <div class="tag-row">${productLabels(product).map((label) => `<span class="tag">${escapeHtml(label)}</span>`).join("")}
         ${(product.allergens || []).map((id) => currentMenu().allergens.find((allergen) => allergen.id === id)).filter(Boolean).map((allergen) => `<span class="tag">${allergen.icon} ${escapeHtml(localeValue(allergen.label))}</span>`).join("")}</div>
-      <p><strong>${escapeHtml(t("ingredients"))}:</strong> ${escapeHtml(product.ingredients || "—")}</p>
+      <p><strong>${escapeHtml(t("ingredients"))}:</strong> ${escapeHtml(localeValue(product.ingredients) || "—")}</p>
       <p><strong>${escapeHtml(t("allergens"))}:</strong> ${escapeHtml((product.allergens || []).map((id) => localeValue(currentMenu().allergens.find((item) => item.id === id)?.label)).filter(Boolean).join(", ") || "—")}</p>
       <p id="variant-summary" class="small-meta"></p></div></section>`;
     document.body.append(overlay);
@@ -332,9 +369,10 @@
   function render() {
     route = routeFromLocation();
     setDocumentLanguage();
-    const page = ["/", "/menu", "/hakkimizda", "/iletisim", "/admin"].includes(route) ? route : "/";
+    const customPage = currentSite()?.pages?.find((item) => `/${item.slug}` === route);
+    const page = ["/", "/menu", "/hakkimizda", "/iletisim", "/admin"].includes(route) || customPage ? route : "/";
     setSchema(page);
-    const body = page === "/" ? homePage() : page === "/menu" ? menuPage() : page === "/hakkimizda" ? storyPage() : page === "/iletisim" ? contactPage() : adminPage();
+    const body = page === "/" ? homePage() : page === "/menu" ? menuPage() : page === "/hakkimizda" ? storyPage() : page === "/iletisim" ? contactPage() : page === "/admin" ? adminPage() : customPageView(customPage);
     appRoot.innerHTML = `${header()}${isDemo() && page === "/admin" ? `<div class="shell"><div class="notice">${escapeHtml(t("demo"))}</div></div>` : ""}${body}${footer()}`;
     attachCommon();
     if (page === "/menu") attachMenu();
@@ -360,31 +398,198 @@
 
   function adminPage() {
     if (!adminPanel) return loginMarkup();
-    const data = currentMenu();
-    const siteData = currentSite();
-    const tabs = [["menu", t("editor")], ["pages", t("pages")], ["qr", t("qr")], ["verify", t("verify")], ["settings", t("settings")]];
+    const tabs = [["menu", "Menü yönetimi", "▤"], ["pages", "Site sayfaları", "▣"], ["qr", t("qr"), "▦"], ["verify", t("verify"), "◉"], ["settings", t("settings"), "⚙"]];
     let section = "";
-    if (adminTab === "menu") section = `<section class="admin-section"><h2>${escapeHtml(t("editor"))}</h2><p class="admin-hint">Kategori, ürün, çeviri, varyant, içerik, 14 alerjen, diyet, enerji, et türü, uyarı ve görsel alanlarını JSON olarak düzenleyin.</p>
-      <div class="field"><label for="menu-json">data/menu.syl</label><textarea id="menu-json" spellcheck="false">${escapeHtml(JSON.stringify(data, null, 2))}</textarea></div><div class="admin-actions"><button class="button small" id="save-menu">${escapeHtml(t("save"))}</button><button class="button secondary small" id="download-files">${escapeHtml(t("download"))}</button></div><p class="status-message" id="menu-status" role="status"></p></section>`;
-    if (adminTab === "pages") section = `<section class="admin-section"><h2>${escapeHtml(t("pages"))}</h2><p class="admin-hint">Ana sayfa, hakkımızda, iletişim ve beş dildeki metinleri JSON olarak düzenleyin.</p>
-      <div class="field"><label for="site-json">data/site.syl</label><textarea id="site-json" spellcheck="false">${escapeHtml(JSON.stringify(siteData, null, 2))}</textarea></div><div class="admin-actions"><button class="button small" id="save-site">${escapeHtml(t("save"))}</button></div><p class="status-message" id="site-status" role="status"></p></section>`;
+    if (adminTab === "menu") section = menuAdminMarkup();
+    if (adminTab === "pages") section = siteAdminMarkup();
     if (adminTab === "qr") section = qrMarkup();
     if (adminTab === "verify") section = verifyMarkup();
     if (adminTab === "settings") section = settingsMarkup();
-    return `<main class="shell admin-page"><div class="eyebrow">GASTROVA CMS</div><h1>${escapeHtml(t("adminTitle"))}</h1><section class="admin-panel">
-      <div class="admin-actions" style="justify-content:flex-end"><button class="button secondary small" id="logout">${escapeHtml(t("logout"))}</button></div>
-      <nav class="admin-tabs">${tabs.map(([id, label]) => `<button class="admin-tab ${adminTab === id ? "active" : ""}" data-admin-tab="${id}">${escapeHtml(label)}</button>`).join("")}</nav>
-      ${section}</section></main>`;
+    return `<main class="shell admin-page">
+      <div class="admin-titlebar"><div><div class="eyebrow">GASTROVA CMS · ${isDemo() ? "DEMO" : "YÖNETİM"}</div><h1>${escapeHtml(t("adminTitle"))}</h1></div>
+        <button class="button secondary small" id="download-all">↓ İçeriği yedekle</button></div>
+      <p id="admin-flash" class="admin-flash ${adminMessageType}" role="status" ${adminMessage ? "" : "hidden"}>${escapeHtml(adminMessage)}</p>
+      <div class="admin-layout"><aside class="admin-sidebar">
+        <div class="admin-side-brand"><span class="admin-brand-mark">g</span><div><strong>Gastrova</strong><small>Restaurant CMS</small></div></div>
+        <nav class="admin-tabs" aria-label="Yönetim bölümleri">${tabs.map(([id, label, icon]) => `<button class="admin-tab ${adminTab === id ? "active" : ""}" data-admin-tab="${id}"><span aria-hidden="true">${icon}</span>${escapeHtml(label)}</button>`).join("")}</nav>
+        <a class="admin-side-link" href="${href("/menu")}" data-route="/menu">↗ Menüyü görüntüle</a>
+        <button class="admin-logout" id="logout">Oturumu kapat</button>
+      </aside><section class="admin-panel">${section}</section></div>
+    </main>`;
+  }
+  function localizedFields(field, label, value, multiline = false) {
+    const values = typeof value === "string" ? { tr: value } : value || {};
+    const control = (lang) => multiline
+      ? `<textarea data-i18n="${field}" data-lang="${escapeHtml(lang)}" rows="3" placeholder="${escapeHtml(label)}">${escapeHtml(values[lang] || "")}</textarea>`
+      : `<input data-i18n="${field}" data-lang="${escapeHtml(lang)}" value="${escapeHtml(values[lang] || "")}" placeholder="${escapeHtml(label)}">`;
+    return `<fieldset class="translation-group"><legend>${escapeHtml(label)} · Çoklu dil</legend><div class="translation-grid">${availableLanguages().map((lang) => `<label class="field"><span>${escapeHtml(languageLabel(lang))}</span>${control(lang)}</label>`).join("")}</div></fieldset>`;
+  }
+  function readLocalized(form, field) {
+    const values = {};
+    form.querySelectorAll(`[data-i18n="${field}"]`).forEach((input) => {
+      const value = input.value.trim();
+      if (value) values[input.dataset.lang] = value;
+    });
+    return values;
+  }
+  function languageManagerMarkup() {
+    return `<section class="language-manager"><div><h3>Site dilleri</h3><p class="admin-hint">Yeni bir dil kodu ekleyin; çeviri alanları tüm ürün ve sayfalarda görünür.</p></div>
+      <div class="language-manager-row"><input id="new-language-code" placeholder="fr, es, it, zh-Hans" aria-label="Yeni dil kodu"><button class="button secondary small" id="add-language">Dil ekle</button></div>
+      <div class="language-badges">${availableLanguages().map((code) => `<span class="language-badge">${escapeHtml(languageLabel(code))} <small>${escapeHtml(code)}</small></span>`).join("")}</div>
+    </section>`;
+  }
+  function menuAdminMarkup() {
+    const subnav = [
+      ["overview", "Genel bakış"], ["categories", "Kategoriler"], ["products", "Yemekler & ürünler"], ["allergens", "Alerjenler"]
+    ];
+    let content = "";
+    if (menuView === "overview") {
+      const data = currentMenu();
+      content = `<div class="cms-stats">
+        <article class="cms-stat"><span>Kategoriler</span><strong>${data.categories.length}</strong><button data-menu-view="categories">Yönet →</button></article>
+        <article class="cms-stat"><span>Ürünler</span><strong>${data.products.length}</strong><button data-menu-view="products">Yönet →</button></article>
+        <article class="cms-stat"><span>Alerjenler</span><strong>${data.allergens.length}</strong><button data-menu-view="allergens">Yönet →</button></article>
+      </div><div class="cms-callout"><strong>İçerik kodu değil, form ekranı.</strong><p>Ürün, fiyat varyantı, kategori, alerjen ve çevirileri aşağıdaki yönetim bölümlerinden ekleyip düzenleyin. Kaydettiğiniz değişiklikler bu tarayıcıya yazılır; yayınlamak için GitHub yayın ayarlarını kullanın.</p></div>`;
+    } else if (menuView === "categories") content = categoryManagerMarkup();
+    else if (menuView === "category-form") content = categoryFormMarkup();
+    else if (menuView === "products") content = productManagerMarkup();
+    else if (menuView === "product-form") content = productFormMarkup();
+    else if (menuView === "allergens") content = allergenManagerMarkup();
+    else if (menuView === "allergen-form") content = allergenFormMarkup();
+    return `<section class="admin-section">
+      <div class="admin-section-heading"><div><div class="eyebrow">MENU CMS</div><h2>Menü yönetimi</h2><p>Kategorileri, yemek kartlarını, porsiyon/fiyat seçeneklerini ve alerjenleri yönetin.</p></div>
+        <button class="button secondary small" id="download-files">Dosyaları indir</button></div>
+      ${languageManagerMarkup()}
+      <nav class="cms-subnav">${subnav.map(([key, label]) => `<button class="cms-subtab ${menuView === key || menuView === `${key}-form` ? "active" : ""}" data-menu-view="${key}">${label}</button>`).join("")}</nav>
+      ${content}<p class="status-message" id="cms-status" role="status"></p>
+    </section>`;
+  }
+  function categoryManagerMarkup() {
+    const categories = currentMenu().categories;
+    return `<div class="cms-list-header"><div><h3>Menü kategorileri</h3><p>Başlangıçlar, ana yemekler, ızgaralar gibi bölümleri yönetin.</p></div><button class="button small" id="add-category">＋ Kategori ekle</button></div>
+      <div class="cms-item-list">${categories.map((category) => {
+        const count = currentMenu().products.filter((product) => product.category === category.id).length;
+        return `<article class="cms-item"><div class="cms-item-icon">▤</div><div class="cms-item-main"><strong>${escapeHtml(localeValue(category.name) || category.id)}</strong><small>${escapeHtml(category.id)} · ${count} ürün</small></div>
+          <div class="cms-item-actions"><button class="button secondary small" data-edit-category="${escapeHtml(category.id)}">Düzenle</button><button class="button danger small" data-delete-category="${escapeHtml(category.id)}">Sil</button></div></article>`;
+      }).join("") || `<p class="empty-state">Henüz kategori yok.</p>`}</div>
+      ${menuView === "category-form" ? categoryFormMarkup() : ""}`;
+  }
+  function categoryFormMarkup() {
+    const category = currentMenu().categories.find((item) => item.id === editingCategoryId);
+    return `<form class="cms-form" id="category-form"><div class="cms-form-heading"><div><div class="eyebrow">CATEGORY</div><h3>${category ? "Kategoriyi düzenle" : "Yeni kategori"}</h3></div><button type="button" class="button secondary small" data-menu-view="categories">Vazgeç</button></div>
+      <label class="field"><span>Kategori kısa adı (URL/kimlik)</span><input name="id" value="${escapeHtml(category?.id || "")}" placeholder="ornek-kategori" required pattern="[a-zA-Z0-9_-]+"></label>
+      ${localizedFields("category-name", "Kategori adı", category?.name)}
+      <div class="admin-actions"><button class="button" type="submit">Kategoriyi kaydet</button></div></form>`;
+  }
+  function productManagerMarkup() {
+    const data = currentMenu();
+    const categoryFilter = data.categories.map((category) => `<option value="${escapeHtml(category.id)}">${escapeHtml(localeValue(category.name))}</option>`).join("");
+    return `<div class="cms-list-header"><div><h3>Yemekler ve ürünler</h3><p>İçerik, alerjen, fotoğraf ve sınırsız porsiyon/fiyat varyantları.</p></div><button class="button small" id="add-product">＋ Ürün ekle</button></div>
+      <div class="cms-toolbar"><input class="search-input" id="cms-product-search" placeholder="Ürün ara…"><select class="cms-filter" id="cms-category-filter"><option value="">Tüm kategoriler</option>${categoryFilter}</select></div>
+      <div class="cms-item-list" id="cms-product-list">${productRowsMarkup(data.products)}</div>
+      ${menuView === "product-form" ? productFormMarkup() : ""}`;
+  }
+  function productRowsMarkup(products) {
+    return products.map((product) => {
+      const category = currentMenu().categories.find((item) => item.id === product.category);
+      const variants = product.variants || [];
+      const prices = variants.map((item) => money(item.price)).join(" · ");
+      return `<article class="cms-item"><img class="cms-thumb" src="${escapeHtml(product.image || "assets/images/hero.jpg")}" alt="" loading="lazy">
+        <div class="cms-item-main"><strong>${escapeHtml(localeValue(product.name) || product.id)}</strong>
+          <small>${escapeHtml(localeValue(category?.name) || "Kategorisiz")} · ${variants.length} varyant · ${escapeHtml(prices)}</small></div>
+        <div class="cms-item-actions"><button class="button secondary small" data-edit-product="${escapeHtml(product.id)}">Düzenle</button><button class="button danger small" data-delete-product="${escapeHtml(product.id)}">Sil</button></div></article>`;
+    }).join("") || `<p class="empty-state">Arama sonucunda ürün yok.</p>`;
+  }
+  function productFormMarkup() {
+    const product = currentMenu().products.find((item) => item.id === editingProductId);
+    const allergens = currentMenu().allergens.map((item) => `<label class="check-option"><input type="checkbox" name="allergens" value="${escapeHtml(item.id)}" ${(product?.allergens || []).includes(item.id) ? "checked" : ""}><span>${escapeHtml(item.icon || "•")} ${escapeHtml(localeValue(item.label) || item.id)}</span></label>`).join("");
+    const diets = DIETS.map((item) => `<label class="check-option"><input type="checkbox" name="diet" value="${escapeHtml(item.id)}" ${(product?.diet || []).includes(item.id) ? "checked" : ""}><span>${escapeHtml(localeValue(item.label))}</span></label>`).join("");
+    const meat = ["none", "beef", "lamb", "chicken", "seafood"].map((id) => `<option value="${id}" ${(product?.meat || "none") === id ? "selected" : ""}>${escapeHtml(ALLERGEN_TRANSLATIONS[id].tr)}</option>`).join("");
+    return `<form class="cms-form" id="product-form"><div class="cms-form-heading"><div><div class="eyebrow">PRODUCT</div><h3>${product ? "Ürünü düzenle" : "Yeni ürün ekle"}</h3></div><button type="button" class="button secondary small" data-menu-view="products">Vazgeç</button></div>
+      <div class="form-grid two"><label class="field"><span>Ürün kısa adı</span><input name="id" value="${escapeHtml(product?.id || "")}" placeholder="urun-adi" required pattern="[a-zA-Z0-9_-]+"></label>
+        <label class="field"><span>Kategori</span><select name="category" required>${currentMenu().categories.map((category) => `<option value="${escapeHtml(category.id)}" ${product?.category === category.id ? "selected" : ""}>${escapeHtml(localeValue(category.name))}</option>`).join("")}</select></label></div>
+      ${localizedFields("product-name", "Ürün adı", product?.name)}
+      ${localizedFields("product-description", "Kısa açıklama", product?.description, true)}
+      ${localizedFields("product-ingredients", "İçindekiler", product?.ingredients, true)}
+      <div class="form-grid two"><label class="field"><span>Görsel yolu veya URL</span><input id="product-image-path" name="image" value="${escapeHtml(product?.image || "")}" placeholder="assets/images/yemek.jpg"></label>
+        <label class="field"><span>Bilgisayardan/telefondan görsel yükle</span><input id="product-image-file" type="file" accept="image/*"><small>Tarayıcıda küçültülüp bu cihazda saklanır.</small></label></div>
+      <div class="image-preview-wrap"><img id="product-image-preview" class="cms-image-preview" src="${escapeHtml(product?.image || "assets/images/hero.jpg")}" alt="Ürün görseli önizleme"></div>
+      <div class="form-grid two"><label class="field"><span>Et türü</span><select name="meat">${meat}</select></label>
+        <div class="field"><span>Şeffaflık uyarıları</span><div class="check-grid"><label class="check-option"><input type="checkbox" name="alcohol" ${product?.alcohol ? "checked" : ""}><span>Alkol içerir</span></label><label class="check-option"><input type="checkbox" name="pork" ${product?.pork ? "checked" : ""}><span>Domuz eti/türevi içerir</span></label></div></div></div>
+      <fieldset class="cms-fieldset"><legend>14 temel alerjen</legend><div class="check-grid">${allergens}</div></fieldset>
+      <fieldset class="cms-fieldset"><legend>Diyet etiketleri</legend><div class="check-grid">${diets}</div></fieldset>
+      <fieldset class="cms-fieldset"><legend>Porsiyon / gramaj / enerji / fiyat</legend><div id="variant-list" class="variant-list">${variantRowsMarkup(product?.variants)}</div><button type="button" class="button secondary small" id="add-variant">＋ Varyant ekle</button></fieldset>
+      <div class="admin-actions"><button class="button" type="submit">Ürünü kaydet</button></div></form>`;
+  }
+  function variantRowsMarkup(variants = []) {
+    const rows = variants.length ? variants : [{ name: "", weight: "", kcal: "", price: "" }];
+    return rows.map((variant, index) => `<div class="variant-row">
+      <label class="field"><span>Seçenek adı</span><input data-variant="name" value="${escapeHtml(variant.name || "")}" placeholder="1 porsiyon / Büyük"></label>
+      <label class="field"><span>Gramaj / hacim</span><input data-variant="weight" value="${escapeHtml(variant.weight || "")}" placeholder="200 g / 500 ml"></label>
+      <label class="field"><span>Enerji (kcal)</span><input data-variant="kcal" type="number" min="0" step="1" value="${escapeHtml(variant.kcal ?? "")}"></label>
+      <label class="field"><span>Fiyat (TRY)</span><input data-variant="price" type="number" min="0" step="0.01" value="${escapeHtml(variant.price ?? "")}" required></label>
+      <button type="button" class="button danger small remove-variant" aria-label="Varyantı sil" ${index === 0 && rows.length === 1 ? "disabled" : ""}>×</button>
+    </div>`).join("");
+  }
+  function allergenManagerMarkup() {
+    return `<div class="cms-list-header"><div><h3>Alerjen kataloğu</h3><p>İkon ve dil etiketlerini düzenleyin; ürün kartlarındaki alerjen seçimleri buradan beslenir.</p></div><button class="button small" id="add-allergen">＋ Alerjen ekle</button></div>
+      <div class="cms-item-list">${currentMenu().allergens.map((item) => `<article class="cms-item"><div class="cms-item-icon">${escapeHtml(item.icon || "•")}</div><div class="cms-item-main"><strong>${escapeHtml(localeValue(item.label) || item.id)}</strong><small>${escapeHtml(item.id)}</small></div>
+      <div class="cms-item-actions"><button class="button secondary small" data-edit-allergen="${escapeHtml(item.id)}">Düzenle</button><button class="button danger small" data-delete-allergen="${escapeHtml(item.id)}">Sil</button></div></article>`).join("")}
+      ${menuView === "allergen-form" ? allergenFormMarkup() : ""}</div>`;
+  }
+  function allergenFormMarkup() {
+    const item = currentMenu().allergens.find((allergen) => allergen.id === editingAllergenId);
+    return `<form class="cms-form" id="allergen-form"><div class="cms-form-heading"><div><div class="eyebrow">ALLERGEN</div><h3>${item ? "Alerjeni düzenle" : "Alerjen ekle"}</h3></div><button type="button" class="button secondary small" data-menu-view="allergens">Vazgeç</button></div>
+      <div class="form-grid two"><label class="field"><span>Kısa ad</span><input name="id" value="${escapeHtml(item?.id || "")}" required pattern="[a-zA-Z0-9_-]+"></label><label class="field"><span>İkon / emoji</span><input name="icon" value="${escapeHtml(item?.icon || "⚠")}" maxlength="8"></label></div>
+      ${localizedFields("allergen-label", "Alerjen adı", item?.label)}
+      <div class="admin-actions"><button class="button" type="submit">Alerjeni kaydet</button></div></form>`;
+  }
+  function siteAdminMarkup() {
+    const pages = [["home", "Ana sayfa"], ["about", "Hakkımızda"], ["contact", "İletişim"], ["custom", "Ek sayfalar"]];
+    let editor = "";
+    if (sitePage === "home") editor = `<form id="site-home-form" class="cms-form"><h3>Ana sayfa içeriği</h3>${localizedFields("tagline", "Başlık / slogan", currentSite().tagline)}${localizedFields("intro", "Tanıtım metni", currentSite().intro, true)}<div class="admin-actions"><button class="button" type="submit">Ana sayfayı kaydet</button></div></form>`;
+    if (sitePage === "about") editor = `<form id="site-about-form" class="cms-form"><h3>Hakkımızda içeriği</h3>${localizedFields("story", "Hikâyemiz", currentSite().story, true)}<div class="admin-actions"><button class="button" type="submit">Sayfayı kaydet</button></div></form>`;
+    if (sitePage === "contact") {
+      const contact = currentSite().contact || {};
+      editor = `<form id="site-contact-form" class="cms-form"><h3>İletişim bilgileri</h3><div class="form-grid two">
+        <label class="field"><span>Adres</span><input name="address" value="${escapeHtml(contact.address || "")}"></label>
+        <label class="field"><span>Telefon</span><input name="phone" type="tel" value="${escapeHtml(contact.phone || "")}"></label>
+        <label class="field"><span>E-posta</span><input name="email" type="email" value="${escapeHtml(contact.email || "")}"></label></div>
+        ${localizedFields("hours", "Çalışma saatleri", contact.hours, true)}<div class="admin-actions"><button class="button" type="submit">İletişimi kaydet</button></div></form>`;
+    }
+    if (sitePage === "custom") editor = customPagesMarkup();
+    return `<section class="admin-section"><div class="eyebrow">WEBSITE CMS</div><h2>Site sayfaları</h2>
+      ${languageManagerMarkup()}<nav class="cms-subnav">${pages.map(([id, label]) => `<button class="cms-subtab ${sitePage === id || (sitePage === "custom-form" && id === "custom") ? "active" : ""}" data-site-page="${id}">${label}</button>`).join("")}</nav>
+      ${editor}<p class="status-message" id="site-status" role="status"></p></section>`;
+  }
+  function customPagesMarkup() {
+    const pages = currentSite().pages || [];
+    const page = pages.find((item) => item.slug === editingCustomPageId);
+    return `<div class="cms-list-header"><div><h3>Ek kurumsal sayfalar</h3><p>Özel kampanya, etkinlik veya restoran bilgi sayfaları ekleyin.</p></div>
+      <button type="button" class="button small" id="add-custom-page">＋ Sayfa ekle</button></div>
+      ${sitePage === "custom-form" ? `<form id="custom-page-form" class="cms-form"><div class="cms-form-heading"><div><div class="eyebrow">CUSTOM PAGE</div><h3>${page ? "Sayfayı düzenle" : "Yeni sayfa"}</h3></div><button type="button" class="button secondary small" data-site-page="custom">Vazgeç</button></div>
+        <label class="field"><span>Adres kısa adı (ör. etkinlikler)</span><input name="slug" value="${escapeHtml(page?.slug || "")}" required pattern="[a-z0-9-]+" placeholder="etkinlikler"></label>
+        ${localizedFields("custom-title", "Sayfa başlığı", page?.title)}
+        ${localizedFields("custom-content", "Sayfa metni", page?.content, true)}
+        <label class="field"><span>Görsel yolu / URL (isteğe bağlı)</span><input name="image" value="${escapeHtml(page?.image || "")}" placeholder="assets/images/etkinlik.jpg"></label>
+        <div class="admin-actions"><button class="button" type="submit">Sayfayı kaydet</button></div></form>` :
+        `<div class="cms-item-list">${pages.map((item) => `<article class="cms-item"><div class="cms-item-icon">▣</div><div class="cms-item-main"><strong>${escapeHtml(localeValue(item.title) || item.slug)}</strong><small>/${escapeHtml(item.slug)}</small></div><div class="cms-item-actions"><button class="button secondary small" data-edit-custom-page="${escapeHtml(item.slug)}">Düzenle</button><button class="button danger small" data-delete-custom-page="${escapeHtml(item.slug)}">Sil</button></div></article>`).join("") || `<p class="empty-state">Henüz özel sayfa eklenmedi.</p>`}</div>`}`;
   }
   function loginMarkup() {
     const demo = isDemo();
     const existing = (() => { try { return Boolean(localStorage.getItem(VAULT_KEY)); } catch (_) { return false; } })();
-    const message = demo ? `<div class="notice">${escapeHtml(t("demo"))}</div>` : "";
-    return `<main class="shell admin-page"><div class="eyebrow">GASTROVA CMS</div><h1>${escapeHtml(t("adminTitle"))}</h1><section class="admin-login">${message}
-      <form class="login-form" id="login-form">${demo ? `<div class="field"><label for="username">${escapeHtml(t("username"))}</label><input id="username" autocomplete="username" value="admin" required></div>` : ""}
-      <div class="field"><label for="admin-password">${escapeHtml(t("password"))}</label><input id="admin-password" type="password" autocomplete="current-password" required minlength="${demo ? "1" : "8"}" value="${demo ? "admin" : ""}"></div>
-      <button class="button" type="submit">${escapeHtml(demo || existing ? t("login") : t("create"))}</button>
-      <p class="admin-hint">Statik bir sitede parola istemcide doğrulanır; bu özellik gerçek sunucu erişim kontrolü değildir. Parola unutulursa bu tarayıcıdaki kasa silinip yeniden kurulabilir.</p><p class="status-message" id="login-status" role="status"></p></form></section></main>`;
+    return `<main class="login-page"><section class="login-card">
+      <a class="login-brand" href="${href("/")}" data-route="/"><span class="login-brand-mark">g</span><span>gastrova<small>RESTAURANT CMS</small></span></a>
+      <div class="login-heading"><span class="login-kicker">${demo ? "PUBLIC DEMO · TEST PANELİ" : "GÜVENLİ YÖNETİM"}</span><h1>Hoş geldiniz</h1><p>Menünüzü ve restoran içeriğinizi tek panelden yönetin.</p></div>
+      ${demo ? `<div class="demo-login-note"><strong>Demo hesabı</strong><span>Kullanıcı adı ve parola otomatik dolduruldu: <b>admin / gastrova2026</b></span><small>Bu herkesin erişebildiği bir test hesabıdır; gizli veya gerçek işletme verisi kullanmayın.</small></div>` : ""}
+      <form class="login-form" id="login-form">${demo ? `<label class="field"><span>${escapeHtml(t("username"))}</span><input id="username" autocomplete="username" value="admin" required></label>` : ""}
+        <label class="field"><span>${escapeHtml(t("password"))}</span><div class="password-control"><input id="admin-password" type="password" autocomplete="current-password" required minlength="${demo ? "1" : "8"}" value="${demo ? "gastrova2026" : ""}"><button type="button" id="toggle-password" aria-label="Parolayı göster">Göster</button></div></label>
+        <button class="button login-submit" type="submit">${escapeHtml(demo || existing ? "Yönetim paneline gir" : t("create"))}<span aria-hidden="true">→</span></button>
+        <p class="status-message" id="login-status" role="status"></p>
+      </form>
+      <div class="login-security"><span aria-hidden="true">🔒</span><p>${demo ? "Demo düzenlemeleri bu tarayıcıda saklanır; demo sunucuya gönderilmez." : "Parolanız sunucuya gönderilmez. Statik sitelerde istemci tarafı parola kontrolü gerçek sunucu güvenliği sağlamaz."}</p></div>
+      <a class="login-back" href="${href("/menu")}" data-route="/menu">← Menüye dön</a>
+    </section></main>`;
   }
   function qrMarkup() {
     return `<section class="admin-section"><h2>${escapeHtml(t("qr"))}</h2><p class="admin-hint">Masa numarasına özel QR kodu, bu sitenin /menu?masa=N adresini açar. dHash karşılaştırma için oluşturulan orijinal damga bu tarayıcıda saklanır.</p>
@@ -406,18 +611,330 @@
       <div class="admin-actions"><button class="button secondary small" id="save-token">Şifreli kasaya al</button><button class="button small" id="publish-menu">${escapeHtml(t("publish"))}</button></div><p class="status-message" id="publish-status" role="status"></p>
       <p class="admin-hint">Bu GitHub API işlemi bu oturumun paylaşılan gizli token'ını kullanmaz; yalnızca bu formdan sağladığınız token ile çalışır. İptal edilen token'ları yeniden kullanmayın.</p></section>`;
   }
+  function showAdminMessage(message, type = "success", keepForm = false) {
+    adminMessage = message;
+    adminMessageType = type;
+    if (keepForm) {
+      const flash = document.getElementById("admin-flash");
+      if (flash) {
+        flash.textContent = message;
+        flash.className = `admin-flash ${type}`;
+        flash.hidden = false;
+        return;
+      }
+    }
+    render();
+  }
+  function slugify(value) {
+    return String(value || "").trim().toLowerCase().replace(/ı/g, "i").normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+  }
+  async function persistMenu() {
+    const archive = await makeSylambar(menu);
+    localStorage.setItem(DATABASE_KEY, archive);
+    localStorage.removeItem(MENU_KEY);
+  }
+  function persistSite() {
+    localStorage.setItem(SITE_KEY, JSON.stringify(site));
+  }
   function attachAdmin() {
-    document.querySelectorAll("[data-admin-tab]").forEach((button) => button.addEventListener("click", () => { adminTab = button.dataset.adminTab; render(); }));
+    document.querySelectorAll("[data-admin-tab]").forEach((button) => button.addEventListener("click", () => {
+      adminTab = button.dataset.adminTab;
+      adminMessage = "";
+      render();
+    }));
+    document.querySelectorAll("[data-menu-view]").forEach((button) => button.addEventListener("click", () => {
+      menuView = button.dataset.menuView;
+      if (menuView === "categories") editingCategoryId = null;
+      if (menuView === "products") editingProductId = null;
+      if (menuView === "allergens") editingAllergenId = null;
+      render();
+    }));
+    document.querySelectorAll("[data-site-page]").forEach((button) => button.addEventListener("click", () => {
+      sitePage = button.dataset.sitePage === "custom" && button.closest("#custom-page-form") ? "custom" : button.dataset.sitePage;
+      if (sitePage === "custom") editingCustomPageId = null;
+      render();
+    }));
     document.getElementById("logout")?.addEventListener("click", () => { adminPassword = ""; adminPanel = false; render(); });
     document.getElementById("login-form")?.addEventListener("submit", authenticate);
-    document.getElementById("save-menu")?.addEventListener("click", saveMenu);
+    document.getElementById("toggle-password")?.addEventListener("click", (event) => {
+      const field = document.getElementById("admin-password");
+      field.type = field.type === "password" ? "text" : "password";
+      event.currentTarget.textContent = field.type === "password" ? "Göster" : "Gizle";
+    });
+    document.getElementById("download-all")?.addEventListener("click", downloadFiles);
     document.getElementById("download-files")?.addEventListener("click", downloadFiles);
-    document.getElementById("save-site")?.addEventListener("click", saveSite);
+    document.getElementById("add-language")?.addEventListener("click", addLanguage);
+
+    document.getElementById("add-category")?.addEventListener("click", () => { editingCategoryId = null; menuView = "category-form"; render(); });
+    document.querySelectorAll("[data-edit-category]").forEach((button) => button.addEventListener("click", () => { editingCategoryId = button.dataset.editCategory; menuView = "category-form"; render(); }));
+    document.querySelectorAll("[data-delete-category]").forEach((button) => button.addEventListener("click", () => deleteCategory(button.dataset.deleteCategory)));
+    document.getElementById("category-form")?.addEventListener("submit", saveCategory);
+
+    document.getElementById("add-product")?.addEventListener("click", () => { editingProductId = null; menuView = "product-form"; render(); });
+    document.querySelectorAll("[data-edit-product]").forEach((button) => button.addEventListener("click", () => { editingProductId = button.dataset.editProduct; menuView = "product-form"; render(); }));
+    document.querySelectorAll("[data-delete-product]").forEach((button) => button.addEventListener("click", () => deleteProduct(button.dataset.deleteProduct)));
+    document.getElementById("product-form")?.addEventListener("submit", saveProduct);
+    document.getElementById("cms-product-search")?.addEventListener("input", updateProductList);
+    document.getElementById("cms-category-filter")?.addEventListener("change", updateProductList);
+    document.getElementById("product-image-path")?.addEventListener("input", (event) => {
+      const preview = document.getElementById("product-image-preview");
+      if (preview) preview.src = event.target.value || "assets/images/hero.jpg";
+    });
+    document.getElementById("product-image-file")?.addEventListener("change", uploadProductImage);
+    document.getElementById("add-variant")?.addEventListener("click", () => {
+      document.getElementById("variant-list").insertAdjacentHTML("beforeend", variantRowsMarkup([{ name: "", weight: "", kcal: "", price: "" }]));
+      bindVariantRemoval();
+    });
+    bindVariantRemoval();
+
+    document.getElementById("add-allergen")?.addEventListener("click", () => { editingAllergenId = null; menuView = "allergen-form"; render(); });
+    document.querySelectorAll("[data-edit-allergen]").forEach((button) => button.addEventListener("click", () => { editingAllergenId = button.dataset.editAllergen; menuView = "allergen-form"; render(); }));
+    document.querySelectorAll("[data-delete-allergen]").forEach((button) => button.addEventListener("click", () => deleteAllergen(button.dataset.deleteAllergen)));
+    document.getElementById("allergen-form")?.addEventListener("submit", saveAllergen);
+
+    document.getElementById("site-home-form")?.addEventListener("submit", saveHomePage);
+    document.getElementById("site-about-form")?.addEventListener("submit", saveAboutPage);
+    document.getElementById("site-contact-form")?.addEventListener("submit", saveContactPage);
+    document.getElementById("add-custom-page")?.addEventListener("click", () => { editingCustomPageId = null; sitePage = "custom-form"; render(); });
+    document.querySelectorAll("[data-edit-custom-page]").forEach((button) => button.addEventListener("click", () => { editingCustomPageId = button.dataset.editCustomPage; sitePage = "custom-form"; render(); }));
+    document.querySelectorAll("[data-delete-custom-page]").forEach((button) => button.addEventListener("click", () => deleteCustomPage(button.dataset.deleteCustomPage)));
+    document.getElementById("custom-page-form")?.addEventListener("submit", saveCustomPage);
+
     document.getElementById("generate-qr")?.addEventListener("click", generateQr);
     document.getElementById("download-qr")?.addEventListener("click", downloadQr);
     document.getElementById("verify-photo")?.addEventListener("click", verifyPhoto);
     document.getElementById("save-token")?.addEventListener("click", saveToken);
     document.getElementById("publish-menu")?.addEventListener("click", publishMenu);
+  }
+  function bindVariantRemoval() {
+    document.querySelectorAll(".remove-variant").forEach((button) => button.onclick = () => {
+      const rows = document.querySelectorAll(".variant-row");
+      if (rows.length > 1) button.closest(".variant-row").remove();
+    });
+  }
+  function updateProductList() {
+    const search = document.getElementById("cms-product-search").value.trim().toLocaleLowerCase(language);
+    const category = document.getElementById("cms-category-filter").value;
+    const filtered = currentMenu().products.filter((product) => {
+      const productName = localeValue(product.name).toLocaleLowerCase(language);
+      return (!search || productName.includes(search)) && (!category || product.category === category);
+    });
+    document.getElementById("cms-product-list").innerHTML = productRowsMarkup(filtered);
+    document.querySelectorAll("[data-edit-product]").forEach((button) => button.addEventListener("click", () => { editingProductId = button.dataset.editProduct; menuView = "product-form"; render(); }));
+    document.querySelectorAll("[data-delete-product]").forEach((button) => button.addEventListener("click", () => deleteProduct(button.dataset.deleteProduct)));
+  }
+  async function addLanguage() {
+    const field = document.getElementById("new-language-code");
+    const code = safeLanguageCode(field.value);
+    if (!code) { showAdminMessage("Dil kodu geçersiz. Örnek: fr, es, it, zh-Hans.", "error"); return; }
+    const previousMenu = cloneData(menu);
+    const previousSite = cloneData(site);
+    menu.languages = [...new Set([...(menu.languages || LANGS), code])];
+    site.languages = [...new Set([...(site.languages || LANGS), code])];
+    try {
+      await persistMenu();
+      persistSite();
+      showAdminMessage(`${languageLabel(code)} dili eklendi. Çeviri alanları düzenleme formlarında hazır.`, "success");
+    } catch (error) {
+      menu = previousMenu;
+      site = previousSite;
+      showAdminMessage(`Dil eklenemedi: ${error.message}`, "error");
+    }
+  }
+  async function saveCategory(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    let id = slugify(form.elements.id.value);
+    const name = readLocalized(form, "category-name");
+    if (!id) id = slugify(name.tr || Object.values(name)[0]);
+    if (!id || !Object.keys(name).length) { showAdminMessage("Kategori adı ve kısa adı gereklidir.", "error", true); return; }
+    if (menu.categories.some((item) => item.id === id && item.id !== editingCategoryId)) { showAdminMessage("Bu kategori kısa adı zaten kullanılıyor.", "error", true); return; }
+    const previousMenu = cloneData(menu);
+    const existing = menu.categories.find((item) => item.id === editingCategoryId);
+    if (existing) {
+      const oldId = existing.id;
+      Object.assign(existing, { id, name });
+      if (oldId !== id) menu.products.forEach((product) => { if (product.category === oldId) product.category = id; });
+    }
+    else menu.categories.push({ id, name });
+    try {
+      await persistMenu();
+      editingCategoryId = null;
+      menuView = "categories";
+      showAdminMessage("Kategori kaydedildi.", "success");
+    } catch (error) { menu = previousMenu; showAdminMessage(`Kategori kaydedilemedi: ${error.message}`, "error", true); }
+  }
+  async function deleteCategory(id) {
+    const count = menu.products.filter((product) => product.category === id).length;
+    if (count) { showAdminMessage(`Bu kategoride ${count} ürün var. Önce ürünleri başka kategoriye taşıyın veya silin.`, "error"); return; }
+    if (!window.confirm("Bu kategoriyi silmek istiyor musunuz?")) return;
+    const previousMenu = cloneData(menu);
+    menu.categories = menu.categories.filter((item) => item.id !== id);
+    try { await persistMenu(); showAdminMessage("Kategori silindi."); }
+    catch (error) { menu = previousMenu; showAdminMessage(`Kategori silinemedi: ${error.message}`, "error"); }
+  }
+  async function saveProduct(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const name = readLocalized(form, "product-name");
+    const description = readLocalized(form, "product-description");
+    const ingredients = readLocalized(form, "product-ingredients");
+    let id = slugify(form.elements.id.value);
+    if (!id) id = slugify(name.tr || Object.values(name)[0]);
+    const category = form.elements.category.value;
+    const variants = [...form.querySelectorAll(".variant-row")].map((row) => ({
+      name: row.querySelector('[data-variant="name"]').value.trim(),
+      weight: row.querySelector('[data-variant="weight"]').value.trim(),
+      kcal: Number(row.querySelector('[data-variant="kcal"]').value) || 0,
+      price: row.querySelector('[data-variant="price"]').value === "" ? NaN : Number(row.querySelector('[data-variant="price"]').value)
+    })).filter((variant) => variant.name || variant.weight || Number.isFinite(variant.price));
+    if (!id || !Object.keys(name).length || !category) { showAdminMessage("Ürün adı, kısa adı ve kategori gereklidir.", "error", true); return; }
+    if (menu.products.some((item) => item.id === id && item.id !== editingProductId)) { showAdminMessage("Bu ürün kısa adı zaten kullanılıyor.", "error", true); return; }
+    if (!variants.length || variants.some((variant) => !variant.name || !Number.isFinite(variant.price) || variant.price < 0)) { showAdminMessage("Her fiyat seçeneğine bir ad ve geçerli bir fiyat girin.", "error", true); return; }
+    const previousMenu = cloneData(menu);
+    const existing = menu.products.find((item) => item.id === editingProductId);
+    const product = {
+      ...(existing || {}),
+      id, category, name, description, ingredients,
+      image: form.elements.image.value.trim() || "assets/images/hero.jpg",
+      allergens: [...form.querySelectorAll('input[name="allergens"]:checked')].map((input) => input.value),
+      diet: [...form.querySelectorAll('input[name="diet"]:checked')].map((input) => input.value),
+      meat: form.elements.meat.value,
+      alcohol: form.elements.alcohol.checked,
+      pork: form.elements.pork.checked,
+      variants
+    };
+    if (existing) Object.assign(existing, product); else menu.products.push(product);
+    try {
+      await persistMenu();
+      editingProductId = null;
+      menuView = "products";
+      showAdminMessage("Ürün ve fiyat seçenekleri kaydedildi.", "success");
+    } catch (error) { menu = previousMenu; showAdminMessage(`Ürün kaydedilemedi: ${error.message}`, "error", true); }
+  }
+  async function deleteProduct(id) {
+    const product = menu.products.find((item) => item.id === id);
+    if (!product || !window.confirm(`“${localeValue(product.name)}” ürününü silmek istiyor musunuz?`)) return;
+    const previousMenu = cloneData(menu);
+    menu.products = menu.products.filter((item) => item.id !== id);
+    try { await persistMenu(); showAdminMessage("Ürün silindi."); }
+    catch (error) { menu = previousMenu; showAdminMessage(`Ürün silinemedi: ${error.message}`, "error"); }
+  }
+  async function uploadProductImage(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+      if (!file.type.startsWith("image/") || file.size > 12 * 1024 * 1024) throw new Error("Görsel seçin; yükleme dosyası 12 MB'tan küçük olmalı.");
+      const objectUrl = URL.createObjectURL(file);
+      const image = new Image();
+      let blob;
+      try {
+        image.src = objectUrl;
+        await image.decode();
+        const scale = Math.min(1, 1400 / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+        blob = await new Promise((resolve, reject) => canvas.toBlob((result) => result ? resolve(result) : reject(new Error("Görsel küçültülemedi.")), "image/jpeg", 0.82));
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+      if (blob.size > 900 * 1024) throw new Error("Küçültülen görsel 900 KB sınırını aşıyor; daha küçük bir görsel deneyin.");
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("Görsel okunamadı."));
+        reader.readAsDataURL(blob);
+      });
+      document.getElementById("product-image-path").value = dataUrl;
+      document.getElementById("product-image-preview").src = dataUrl;
+    } catch (error) {
+      showAdminMessage(`Görsel eklenemedi: ${error.message}`, "error", true);
+    }
+  }
+  async function saveAllergen(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const id = slugify(form.elements.id.value);
+    const label = readLocalized(form, "allergen-label");
+    if (!id || !Object.keys(label).length) { showAdminMessage("Alerjen kısa adı ve en az bir dilde etiketi gerekli.", "error", true); return; }
+    if (menu.allergens.some((item) => item.id === id && item.id !== editingAllergenId)) { showAdminMessage("Bu alerjen kısa adı zaten kullanılıyor.", "error", true); return; }
+    const previousMenu = cloneData(menu);
+    const existing = menu.allergens.find((item) => item.id === editingAllergenId);
+    const allergen = { id, label, icon: form.elements.icon.value.trim() || "⚠" };
+    if (existing) {
+      const oldId = existing.id;
+      Object.assign(existing, allergen);
+      if (oldId !== id) menu.products.forEach((product) => { product.allergens = (product.allergens || []).map((value) => value === oldId ? id : value); });
+    } else menu.allergens.push(allergen);
+    try {
+      await persistMenu();
+      editingAllergenId = null;
+      menuView = "allergens";
+      showAdminMessage("Alerjen kaydedildi.");
+    } catch (error) { menu = previousMenu; showAdminMessage(`Alerjen kaydedilemedi: ${error.message}`, "error", true); }
+  }
+  async function deleteAllergen(id) {
+    if (!window.confirm("Alerjen kataloğundan silinsin mi? İlgili ürün etiketleri de kaldırılır; mevzuat beyanlarını ayrıca doğrulayın.")) return;
+    const previousMenu = cloneData(menu);
+    menu.allergens = menu.allergens.filter((item) => item.id !== id);
+    menu.products.forEach((product) => { product.allergens = (product.allergens || []).filter((value) => value !== id); });
+    try { await persistMenu(); showAdminMessage("Alerjen ve ürün etiketleri güncellendi."); }
+    catch (error) { menu = previousMenu; showAdminMessage(`Alerjen silinemedi: ${error.message}`, "error"); }
+  }
+  async function saveHomePage(event) {
+    event.preventDefault();
+    const previousSite = cloneData(site);
+    site.tagline = readLocalized(event.currentTarget, "tagline");
+    site.intro = readLocalized(event.currentTarget, "intro");
+    try { persistSite(); showAdminMessage("Ana sayfa içeriği bu tarayıcıya kaydedildi."); }
+    catch (error) { site = previousSite; showAdminMessage(`Ana sayfa kaydedilemedi: ${error.message}`, "error", true); }
+  }
+  async function saveAboutPage(event) {
+    event.preventDefault();
+    const previousSite = cloneData(site);
+    site.story = readLocalized(event.currentTarget, "story");
+    try { persistSite(); showAdminMessage("Hakkımızda içeriği bu tarayıcıya kaydedildi."); }
+    catch (error) { site = previousSite; showAdminMessage(`Hakkımızda kaydedilemedi: ${error.message}`, "error", true); }
+  }
+  async function saveContactPage(event) {
+    event.preventDefault();
+    const previousSite = cloneData(site);
+    const form = event.currentTarget;
+    site.contact = { ...(site.contact || {}), address: form.elements.address.value.trim(), phone: form.elements.phone.value.trim(), email: form.elements.email.value.trim(), hours: readLocalized(form, "hours") };
+    try { persistSite(); showAdminMessage("İletişim bilgileri bu tarayıcıya kaydedildi."); }
+    catch (error) { site = previousSite; showAdminMessage(`İletişim bilgileri kaydedilemedi: ${error.message}`, "error", true); }
+  }
+  async function saveCustomPage(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const slug = slugify(form.elements.slug.value);
+    const title = readLocalized(form, "custom-title");
+    const content = readLocalized(form, "custom-content");
+    if (!slug || !Object.keys(title).length || !Object.keys(content).length) { showAdminMessage("Adres kısa adı, başlık ve metin gereklidir.", "error", true); return; }
+    if (["menu", "admin", "hakkimizda", "iletisim"].includes(slug)) { showAdminMessage("Bu adres sistem sayfası tarafından kullanılıyor.", "error", true); return; }
+    if ((site.pages || []).some((page) => page.slug === slug && page.slug !== editingCustomPageId)) { showAdminMessage("Bu sayfa adresi zaten kullanılıyor.", "error", true); return; }
+    const previousSite = cloneData(site);
+    const page = { slug, title, content, image: form.elements.image.value.trim() };
+    site.pages ||= [];
+    const existing = site.pages.find((item) => item.slug === editingCustomPageId);
+    if (existing) Object.assign(existing, page); else site.pages.push(page);
+    try {
+      persistSite();
+      sitePage = "custom";
+      editingCustomPageId = null;
+      showAdminMessage("Özel sayfa kaydedildi; menüde bağlantısı oluşturuldu.");
+    } catch (error) { site = previousSite; showAdminMessage(`Sayfa kaydedilemedi: ${error.message}`, "error", true); }
+  }
+  async function deleteCustomPage(slug) {
+    const page = site.pages?.find((item) => item.slug === slug);
+    if (!page || !window.confirm(`“${localeValue(page.title)}” sayfası silinsin mi?`)) return;
+    const previousSite = cloneData(site);
+    site.pages = site.pages.filter((item) => item.slug !== slug);
+    try { persistSite(); showAdminMessage("Özel sayfa silindi."); }
+    catch (error) { site = previousSite; showAdminMessage(`Sayfa silinemedi: ${error.message}`, "error"); }
   }
   async function authenticate(event) {
     event.preventDefault();
@@ -428,7 +945,7 @@
     try {
       if (isDemo()) {
         const username = document.getElementById("username")?.value;
-        if (username !== "admin" || password !== "admin") throw new Error(t("locked"));
+        if (username !== "admin" || password !== "gastrova2026") throw new Error(t("locked"));
       } else {
         const stored = localStorage.getItem(VAULT_KEY);
         if (!stored) {
@@ -478,29 +995,6 @@
     node.textContent = text;
     node.className = `status-message ${kind}`.trim();
   }
-  async function saveMenu() {
-    try {
-      const value = JSON.parse(document.getElementById("menu-json").value);
-      if (!Array.isArray(value.categories) || !Array.isArray(value.products) || !Array.isArray(value.allergens)) throw new Error("Kategoriler, ürünler ve alerjenler diziler olmalı.");
-      const archive = await makeSylambar(value);
-      localStorage.setItem(MENU_KEY, JSON.stringify(value));
-      localStorage.setItem(DATABASE_KEY, archive);
-      menu = value;
-      setStatus("menu-status", t("saved"), "success");
-    } catch (error) {
-      setStatus("menu-status", `JSON kaydedilemedi: ${error.message}`, "error");
-    }
-  }
-  function saveSite() {
-    try {
-      const value = JSON.parse(document.getElementById("site-json").value);
-      localStorage.setItem(SITE_KEY, JSON.stringify(value));
-      site = value;
-      setStatus("site-status", t("saved"), "success");
-    } catch (error) {
-      setStatus("site-status", `JSON kaydedilemedi: ${error.message}`, "error");
-    }
-  }
   async function gzipBytes(text) {
     if (!("CompressionStream" in window)) throw new Error("Bu tarayıcı sıkıştırılmış yedek üretimini desteklemiyor.");
     const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("deflate"));
@@ -526,11 +1020,13 @@
     try {
       const data = currentMenu();
       const archive = await makeSylambar(data);
+      const siteData = currentSite();
       downloadBlob("menu.syl", new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
       downloadBlob("veritabani.sylambar", new Blob([archive], { type: "application/json" }));
-      setStatus("menu-status", t("saved"), "success");
+      downloadBlob("site.syl", new Blob([JSON.stringify(siteData, null, 2)], { type: "application/json" }));
+      showAdminMessage("Menü, sıkıştırılmış veri tabanı ve site içerikleri indirildi.");
     } catch (error) {
-      setStatus("menu-status", error.message, "error");
+      showAdminMessage(`Yedek indirilemedi: ${error.message}`, "error", true);
     }
   }
   async function saveToken() {
@@ -558,11 +1054,13 @@
       }
       const data = currentMenu();
       const archive = await makeSylambar(data);
+      const siteData = currentSite();
       setStatus(status, "GitHub API ile yayınlanıyor…");
       await putGitHubFile(ownerRepo, "data/menu.syl", JSON.stringify(data, null, 2), token);
       await putGitHubFile(ownerRepo, "data/veritabani.sylambar", archive, token);
+      await putGitHubFile(ownerRepo, "data/site.syl", JSON.stringify(siteData, null, 2), token);
       if (tokenInput) document.getElementById("github-token").value = "";
-      setStatus(status, "Menü ve sıkıştırılmış yedek depoya gönderildi. GitHub Pages yayınını tamamlaması birkaç dakika sürebilir.", "success");
+      setStatus(status, "Menü, site içerikleri ve sıkıştırılmış yedek depoya gönderildi. GitHub Pages yayını birkaç dakika sürebilir.", "success");
     } catch (error) {
       setStatus(status, `Yayınlama başarısız: ${error.message}`, "error");
     }
@@ -871,25 +1369,41 @@
     try {
       [menu, site] = await Promise.all([loadSource("menu.syl"), loadSource("site.syl")]);
       try {
-        const bundled = await loadSource("veritabani.sylambar");
-        if (bundled.format !== "sylambar/1" || bundled.codec !== "deflate" || typeof bundled.payload !== "string") {
-          throw new Error("Desteklenmeyen sylambar biçimi.");
+        const savedSite = localStorage.getItem(SITE_KEY);
+        if (savedSite) {
+          const parsedSite = JSON.parse(savedSite);
+          if (!parsedSite || typeof parsedSite !== "object" || Array.isArray(parsedSite)) throw new Error("Kaydedilmiş site verisi geçersiz.");
+          site = parsedSite;
         }
-        const bundledMenu = JSON.parse(await gunzipBytes(base64ToBytes(bundled.payload)));
-        if (!localStorage.getItem(MENU_KEY)) menu = bundledMenu;
+      } catch (error) {
+        console.warn("Saved site content could not be restored; using site.syl.", error);
+      }
+      try {
+        const localArchive = localStorage.getItem(DATABASE_KEY);
+        const oldMenu = localStorage.getItem(MENU_KEY);
+        if (localArchive) {
+          const archive = JSON.parse(localArchive);
+          if (archive.format !== "sylambar/1" || archive.codec !== "deflate" || typeof archive.payload !== "string") {
+            throw new Error("Desteklenmeyen yerel sylambar biçimi.");
+          }
+          menu = JSON.parse(await gunzipBytes(base64ToBytes(archive.payload)));
+        } else if (oldMenu) {
+          menu = JSON.parse(oldMenu);
+          const migratedArchive = await makeSylambar(menu);
+          localStorage.setItem(DATABASE_KEY, migratedArchive);
+          localStorage.removeItem(MENU_KEY);
+        } else {
+          const bundled = await loadSource("veritabani.sylambar");
+          if (bundled.format !== "sylambar/1" || bundled.codec !== "deflate" || typeof bundled.payload !== "string") {
+            throw new Error("Desteklenmeyen sylambar biçimi.");
+          }
+          menu = JSON.parse(await gunzipBytes(base64ToBytes(bundled.payload)));
+        }
       } catch (error) {
         console.warn("Bundled compressed database could not be restored; using menu.syl.", error);
       }
-      try {
-        const compressed = localStorage.getItem(DATABASE_KEY);
-        if (!localStorage.getItem(MENU_KEY) && compressed) {
-          const archive = JSON.parse(compressed);
-          if (archive.format !== "sylambar/1" || archive.codec !== "deflate") throw new Error("Desteklenmeyen sylambar biçimi.");
-          menu = JSON.parse(await gunzipBytes(base64ToBytes(archive.payload)));
-        }
-      } catch (error) {
-        console.warn("Compressed local database could not be restored.", error);
-      }
+      const savedLanguage = localStorage.getItem("gastrova:language");
+      if (savedLanguage && availableLanguages().includes(savedLanguage)) language = savedLanguage;
       try {
         const theme = await loadSource("tema.bezeme");
         setupTheme(theme);
